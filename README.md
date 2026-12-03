@@ -1,6 +1,6 @@
 # Wallet Control
 
-Aplicativo de finanças pessoais que roda inteiro no navegador, num único arquivo (`index.html`). Não precisa de servidor, instalação nem cadastro, e começa em branco.
+Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`index.html`), com uma conta para cada pessoa. Cada conta começa em branco.
 
 ## O que ele faz
 
@@ -25,15 +25,29 @@ Aplicativo de finanças pessoais que roda inteiro no navegador, num único arqui
 2. Em *Source*, escolha a branch `main` e a pasta `/ (root)`.
 3. Depois de alguns minutos, o app fica disponível em `https://<seu-usuario>.github.io/<nome-do-repositorio>/`.
 
-É preciso estar conectado à internet, porque as fontes e as bibliotecas de PDF são carregadas da web.
+É preciso estar conectado à internet, porque as contas, as fontes e as bibliotecas de PDF vêm da web.
 
-## Onde ficam os dados
+## Contas e onde ficam os dados
 
-Os dados ficam salvos **somente no navegador** em que você usa o app (no `localStorage`). Na prática, isso quer dizer:
+Cada pessoa cria a própria conta com e-mail e senha. Os dados ficam num banco de dados no [Supabase](https://supabase.com):
 
-- Cada pessoa e cada navegador tem os próprios dados. Nada é enviado para servidor nenhum.
-- Os dados de um computador não aparecem em outro computador nem no celular.
-- Se você limpar os dados de navegação daquele site, perde o que lançou.
+- cada conta só enxerga e altera os próprios lançamentos, faturas, metas e orçamento. Isso é garantido pelas regras do próprio banco (Row Level Security), não só pelo app;
+- os dados acompanham a conta, então a pessoa entra de qualquer computador ou celular e encontra tudo;
+- se havia lançamentos salvos no navegador antes das contas existirem, o app oferece levá-los para a conta no primeiro acesso.
+
+### Configurar o Supabase (uma vez só)
+
+1. **Criar a tabela:** no painel do Supabase, abra **SQL Editor**, cole o conteúdo de [`supabase.sql`](supabase.sql) e clique em **Run**.
+2. **Permitir criar conta sem e-mail de confirmação:** em **Authentication → Sign In / Providers → Email**, desligue **Confirm email** e salve.
+   Sem um servidor de e-mail próprio (SMTP), o Supabase só envia e-mails para membros da equipe do projeto, então as outras pessoas não receberiam a confirmação.
+3. **Endereço do app:** em **Authentication → URL Configuration**, coloque em **Site URL** o endereço onde o app fica, por exemplo `https://marcoszneto.github.io/wallet-control/`, e adicione o mesmo endereço em **Redirect URLs**.
+4. **Opcional, para "Esqueci minha senha" funcionar para todos:** configure um SMTP próprio em **Authentication → Emails → SMTP Settings**. Serviços como Resend ou Brevo têm plano gratuito.
+
+### Usar o seu próprio projeto do Supabase
+
+Quem fizer uma cópia do projeto pode apontar para o próprio banco: no `index.html`, troque as constantes `SUPABASE_URL` e `SUPABASE_KEY` pela URL do seu projeto e pela sua **Publishable key** (**Project Settings → API Keys**) e siga os passos acima. Nunca coloque a chave *secret* ou *service_role* no código.
+
+Limites do plano gratuito do Supabase: projetos sem uso por uma semana são pausados (é só reativar no painel) e não há backup automático.
 
 ## Como fazer alterações
 
@@ -48,9 +62,11 @@ Todo o app está no `index.html`:
 | Reconhecimento automático de lojas | Lista `KW`. |
 | Leitura do PDF da fatura | Funções `parseLinhas` e `metaFat`. |
 | Relatório em PDF | Função `pdfDoc`. |
+| Contas e banco de dados | Constantes `SUPABASE_URL` e `SUPABASE_KEY` e funções `telaAuth` e `carregar`. Tabela e regras em `supabase.sql`. |
 
 Bibliotecas usadas, todas carregadas por CDN:
 
+- [supabase-js](https://github.com/supabase/supabase-js) para as contas e o banco de dados;
 - [pdf.js](https://mozilla.github.io/pdf.js/) para ler as faturas;
 - [jsPDF](https://github.com/parallax/jsPDF) e [jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) para gerar o relatório;
 - as fontes Brygada 1918 e Onest, do Google Fonts.

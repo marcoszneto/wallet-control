@@ -40,7 +40,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(175deg,var(--sky) 0%,l
 .navl a:hover{background:var(--card2);color:var(--ink)}
 .navl a[aria-current]{background:var(--btn);color:var(--btnk)}
 .navl svg,.tabbar svg{width:20px;height:20px;flex:none}
-.rail .chip{margin-top:auto}
+
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 12px;border-radius:999px;background:var(--card2);color:var(--mut);white-space:nowrap;width:max-content;max-width:100%}
 .chip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--grn)}
 .chip[data-s=erro]::before{background:var(--red)}.chip[data-s=salvando]::before,.chip[data-s=lento]::before{background:var(--heat)}.chip[data-s=local]::before{background:var(--mut)}
@@ -161,6 +161,23 @@ select.selcat{box-shadow:inset 4px 0 0 var(--c);background:color-mix(in srgb,var
 tr.click{cursor:pointer}
 .scroll{overflow-x:auto}
 .tabbar{display:none}
+/* contas */
+.auth{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;overflow:auto;background:linear-gradient(175deg,var(--sky) 0%,light-dark(#dfe3fa,#191a35) 45%,var(--dusk) 100%)}
+.authc{width:min(440px,100%);background:var(--card);backdrop-filter:blur(18px);border-radius:30px;padding:clamp(22px,4vw,34px);box-shadow:var(--shadow);display:grid;gap:16px}
+.authc .brand{padding:0;font-size:32px}
+.authc h2{font-size:30px;margin:0}
+.authc p{margin:0;color:var(--mut);font-size:14.5px}
+#authBody{display:grid;gap:16px}#authBody h2+p{margin-top:-10px}
+.authc form{display:grid;gap:12px}
+.authc .pri{width:100%;min-height:48px}
+.authc .links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.linkb{background:none;border:0;padding:0;min-height:32px;color:var(--acc);font-weight:600;cursor:pointer}
+.linkb:hover{background:none;text-decoration:underline}
+.amsg{font-size:14px;padding:10px 14px;border-radius:14px;background:var(--peach);color:var(--peachk)}
+.amsg.ok{background:light-dark(#dff5ea,#173a2c);color:var(--grn)}
+.conta{display:grid;gap:8px;padding:0 10px;margin-top:auto}
+.conta .who{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail .chip{margin-top:0}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.aside{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
 @media(max-width:900px){.app{grid-template-columns:1fr}.rail{display:none}.mob{display:flex}.main{padding-bottom:110px}
  .tabbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:8;justify-content:space-around;background:var(--card);backdrop-filter:blur(18px);border-radius:999px;padding:6px;box-shadow:var(--shadow)}
@@ -175,11 +192,12 @@ tr.click{cursor:pointer}
   <aside class="rail">
     <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="24" height="17" rx="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7.5 19 3.6a2 2 0 0 1 2.5 1.6L22 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="21.5" cy="15.5" r="1.9" fill="currentColor"/></svg><span>Wallet <i>Control</i></span></div>
     <nav class="navl" id="tabs" aria-label="Seções"></nav>
+    <div class="conta"><span class="who" id="who"></span><button class="sm" data-act="sair">Sair da conta</button></div>
     <span class="chip" id="st">Carregando…</span>
   </aside>
   <main class="main">
     <div class="top">
-      <div class="mob brand" style="padding:0;font-size:24px;width:100%">Wallet&nbsp;<i>Control</i></div><h1 id="titulo">Seu mês</h1>
+      <div class="mob brand" style="padding:0;font-size:24px;width:100%;justify-content:space-between">Wallet&nbsp;<i>Control</i><button class="sm" data-act="sair" style="margin-left:auto">Sair</button></div><h1 id="titulo">Seu mês</h1>
       <div class="nav">
         <button id="prev" aria-label="Mês anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <b id="mes">…</b>
@@ -193,7 +211,9 @@ tr.click{cursor:pointer}
   </main>
   <nav class="tabbar" id="tabbar" aria-label="Seções"></nav>
 </div>
+<div id="auth" class="auth" role="dialog" aria-modal="true" aria-labelledby="authT"><div class="authc"><div class="brand">Wallet&nbsp;<i>Control</i></div><div id="authBody" aria-live="polite"><p>Carregando…</p></div></div></div>
 <div id="toast" hidden><span id="tmsg"></span><button id="tbtn" hidden>Desfazer</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -264,22 +284,78 @@ function start(){ready=true;
    if(S.orc&&'Outros'in S.orc){delete S.orc.Outros;km.add('config')}if(km.size)save(...km)}
   const pend0=Object.keys(S.faturas).filter(id=>!S.faturas[id].lanc||S.faturas[id].lanc.modo!=='total');for(const id of pend0)commitFat(id);const kp=new Set();syncParcelas(kp);syncSobras(kp);if(kp.size){syncing=true;try{save(...kp)}finally{syncing=false}}render()}
 const fromLocal=l=>{if(l)S={meses:l.meses||{},orc:l.orc||{},metas:Array.isArray(l.metas)?l.metas:[],faturas:l.faturas&&typeof l.faturas==='object'?l.faturas:{},cats:l.cats&&typeof l.cats==='object'?l.cats:{},regras:l.regras&&typeof l.regras==='object'?l.regras:{}}};
+/* ---------- contas e banco de dados (Supabase) ----------
+   Para usar o seu próprio projeto do Supabase, troque as duas linhas abaixo
+   (Project Settings → API Keys → Publishable key) e rode o arquivo supabase.sql no SQL Editor. */
+const SUPABASE_URL='https://uzfiedymmvunbftrgidc.supabase.co';
+const SUPABASE_KEY='sb_publishable_yL6bwOGlQBPbTkrnQMV6VA_M83vTAje';
+let sb=null,userId=null,ofertaLocal=false,authModo='entrar',authMsg=null;
+const VOLTA=location.origin+location.pathname;
+const errAuth=e=>{const m=String(e&&e.message||e||'');
+  if(/Invalid login credentials/i.test(m))return'E-mail ou senha incorretos.';
+  if(/Email not confirmed/i.test(m))return'Confirme o seu e-mail pelo link que enviamos antes de entrar.';
+  if(/already registered|already been registered/i.test(m))return'Já existe uma conta com este e-mail. Use "Entrar".';
+  if(/Password should be at least|weak/i.test(m))return'A senha precisa ter pelo menos 6 caracteres.';
+  if(/not authorized/i.test(m))return'O envio de e-mails ainda não está configurado neste projeto, então não foi possível mandar a mensagem.';
+  if(/rate limit|security purposes|too many/i.test(m))return'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.';
+  if(/fetch|network/i.test(m))return'Sem conexão com o servidor. Verifique sua internet.';
+  return'Não foi possível concluir: '+m;};
+function telaAuth(modo,msg){
+  authModo=modo||authModo;authMsg=msg===undefined?null:msg;const box=$('#auth');box.hidden=false;
+  const M=authMsg?`<div class="amsg${authMsg.ok?' ok':''}">${esc(authMsg.t)}</div>`:'';
+  const T={entrar:['Entrar','Suas finanças, na sua conta.'],criar:['Criar conta','Cada conta guarda só os próprios lançamentos.'],esqueci:['Recuperar senha','Enviaremos um link para você criar uma senha nova.'],nova:['Nova senha','Digite a senha nova da sua conta.'],carregando:['Carregando…',''],erro:['Algo deu errado','']}[authModo];
+  let f='';
+  if(authModo==='entrar')f=`<form id="af"><label>E-mail<input id="ae" type="email" autocomplete="email" required></label><label>Senha<input id="ap" type="password" autocomplete="current-password" required minlength="6"></label><button class="pri">Entrar</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="criar">Criar uma conta</button><button class="linkb" data-act="amodo" data-m="esqueci">Esqueci minha senha</button></div>`;
+  if(authModo==='criar')f=`<form id="af"><label>E-mail<input id="ae" type="email" autocomplete="email" required></label><label>Senha (mínimo de 6 caracteres)<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><label>Repita a senha<input id="ap2" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Criar conta</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="entrar">Já tenho conta</button></div>`;
+  if(authModo==='esqueci')f=`<form id="af"><label>E-mail da conta<input id="ae" type="email" autocomplete="email" required></label><button class="pri">Enviar link</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="entrar">Voltar para entrar</button></div>`;
+  if(authModo==='nova')f=`<form id="af"><label>Senha nova<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Salvar senha</button></form>`;
+  if(authModo==='erro')f=`<button class="pri" data-act="recarregar">Tentar de novo</button>`;
+  $('#authBody').innerHTML=`<h2 id="authT">${T[0]}</h2>${T[1]?`<p>${T[1]}</p>`:''}${M}${f}`;
+  const af=$('#af');if(!af)return;const first=af.querySelector('input');if(first)first.focus();
+  af.onsubmit=async ev=>{ev.preventDefault();const bt=af.querySelector('button.pri'),txt=bt.textContent;bt.disabled=true;bt.textContent='Aguarde…';
+    const em=$('#ae')?$('#ae').value.trim():'',pw=$('#ap')?$('#ap').value:'';
+    try{
+      if(authModo==='entrar'){const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
+      else if(authModo==='criar'){if(pw!==$('#ap2').value){telaAuth('criar',{t:'As duas senhas não são iguais.'});return}
+        const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:VOLTA}});if(error)throw error;
+        if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){telaAuth('entrar',{t:'Já existe uma conta com este e-mail. Entre com a sua senha.'});return}
+        if(!data.session)telaAuth('entrar',{ok:1,t:`Conta criada. Enviamos um link de confirmação para ${em}. Clique nele e depois entre aqui.`})}
+      else if(authModo==='esqueci'){const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:VOLTA});if(error)throw error;telaAuth('entrar',{ok:1,t:`Se existir uma conta com ${em}, você vai receber um link para criar uma senha nova.`})}
+      else if(authModo==='nova'){const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;$('#auth').hidden=true;toast('Senha atualizada.')}
+    }catch(e){telaAuth(authModo,{t:errAuth(e)})}
+    finally{if(document.body.contains(bt)){bt.disabled=false;bt.textContent=txt}}};
+}
+function vazio(){S={meses:{},orc:{},metas:[],faturas:{},cats:{},regras:{}};pend.clear();ready=false;ofertaLocal=false}
+const temDados=l=>l&&((l.metas&&l.metas.length)||(l.faturas&&Object.keys(l.faturas).length)||(l.meses&&Object.values(l.meses).some(a=>Array.isArray(a)&&a.length)));
+async function carregar(){
+  telaAuth('carregando');
+  const{data,error}=await sb.from('docs').select('key,body');
+  if(error){telaAuth('erro',{t:/docs|relation|schema cache/i.test(error.message||'')?'O banco de dados ainda não foi criado. Rode o arquivo supabase.sql no SQL Editor do Supabase.':errAuth(error)});return}
+  vazio();
+  for(const r of data||[]){const k=r.key,b=r.body||{};
+    if(k==='config'){S.orc=b.orc&&typeof b.orc==='object'?b.orc:{};S.metas=Array.isArray(b.metas)?b.metas:[];S.cats=b.cats&&typeof b.cats==='object'?b.cats:{};S.regras=b.regras&&typeof b.regras==='object'?b.regras:{}}
+    else if(k.startsWith('m-'))S.meses[k.slice(2)]=Array.isArray(b.itens)?b.itens:[];
+    else if(k.startsWith('f-'))S.faturas[k.slice(2)]=b}
+  let migrado=false;try{migrado=localStorage.getItem('wc-migrado-'+userId)==='1'}catch(e){}
+  ofertaLocal=!(data||[]).length&&!migrado&&!!temDados(lsLoad());
+  $('#auth').hidden=true;status('ok');start();
+}
+/* Cada "documento" do app vira uma linha da tabela docs (user_id, key, body). As regras do banco (RLS)
+   só deixam cada pessoa ler e gravar as próprias linhas. */
+const sbErr=e=>({code:/fetch|network|timeout/i.test(String(e&&e.message))?'unavailable':'erro',message:e&&e.message});
+col={doc:k=>({
+  set:async b=>{if(!userId)throw{code:'erro',message:'sem login'};const{error}=await sb.from('docs').upsert({user_id:userId,key:k,body:b,updated_at:new Date().toISOString()});if(error)throw sbErr(error)},
+  delete:async()=>{if(!userId)throw{code:'erro',message:'sem login'};const{error}=await sb.from('docs').delete().eq('key',k);if(error)throw sbErr(error)}})};
 async function init(){
   render();
-  let db=null,user=null,id=null;
-  try{if(typeof claude!=='undefined'){claude.use('sample').then(s=>{sampleFn=s;if(ready)render()}).catch(()=>{});claude.use('downloads').then(x=>{dlFn=x;if(ready)render()}).catch(()=>{});[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(user)id=await user.id()}}catch(e){}
-  if(!db||!id){fromLocal(lsLoad());status('local');start();return}
-  col=db.collection('data/users/'+id);
-  const timer=setTimeout(()=>{if(!ready){status('lento');start()}},10000);
-  col.onSnapshot(snap=>{
-    for(const ch of snap.docChanges()){const d=ch.doc,k=d.id;if(pend.has(k)||busy.has(k))continue;
-      if(k.startsWith('f-')){if(ch.type==='removed')delete S.faturas[k.slice(2)];else{const b=d.data()||{};S.faturas[k.slice(2)]=JSON.parse(JSON.stringify(b))}continue}
-      if(ch.type==='removed')continue;const b=d.data()||{};
-      if(k==='config'){S.orc=b.orc&&typeof b.orc==='object'?{...b.orc}:{};S.metas=Array.isArray(b.metas)?b.metas.map(x=>({...x})):[];S.cats=b.cats&&typeof b.cats==='object'?JSON.parse(JSON.stringify(b.cats)):{};S.regras=b.regras&&typeof b.regras==='object'?{...b.regras}:{}}
-      else if(k.startsWith('m-'))S.meses[k.slice(2)]=Array.isArray(b.itens)?b.itens.map(x=>({...x})):[]}
-    if(!snap.metadata.fromCache){clearTimeout(timer);if(!ready){status('ok');start();return}}
-    if(ready)render();
-  },e=>{clearTimeout(timer);col=null;if(!ready){fromLocal(lsLoad());start()}status('local')});
+  if(!window.supabase||!window.supabase.createClient){telaAuth('erro',{t:'Não foi possível carregar o sistema de contas. Verifique sua conexão com a internet.'});return}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY'){userId=session&&session.user?session.user.id:userId;setTimeout(()=>telaAuth('nova'),0);return}
+    const u=session&&session.user;
+    if(u){$('#who').textContent=u.email||'';if(u.id!==userId){userId=u.id;setTimeout(carregar,0)}}
+    else{userId=null;vazio();render();telaAuth('entrar',ev==='SIGNED_OUT'?{ok:1,t:'Você saiu da conta.'}:authMsg)}
+  });
 }
 
 /* ---------- toast ---------- */
@@ -302,7 +378,7 @@ function render(){
   $('#tabs').innerHTML=tb;$('#tabbar').innerHTML=tb;
   $('#titulo').textContent=TABS.find(t=>t[0]===tab())[1];
   if(!ready){$('#resumo').innerHTML='<div class="bal"><div class="lbl">Carregando seus dados…</div><div class="big">&nbsp;</div></div>';return}
-  $('#ex').innerHTML=hasEx()?'<div class="note"><span>Você está vendo dados de exemplo para conhecer o app. Seu orçamento é mantido.</span><button class="sm" data-act="zerar">Começar do zero</button></div>':'';
+  $('#ex').innerHTML=ofertaLocal?'<div class="note"><span>Encontramos lançamentos salvos neste navegador. Quer levá-los para a sua conta?</span><span class="rowb" style="margin:0"><button class="sm pri" data-act="importlocal">Levar para a conta</button><button class="sm" data-act="ignorarlocal">Agora não</button></span></div>':hasEx()?'<div class="note"><span>Você está vendo dados de exemplo para conhecer o app. Seu orçamento é mantido.</span><button class="sm" data-act="zerar">Começar do zero</button></div>':'';
   resumo();
   ({lancamentos:vLanc,faturas:vFat,orcamento:vOrc,metas:vMetas,ano:vAno})[tab()]();
 }
@@ -720,6 +796,11 @@ document.addEventListener('click',ev=>{
     if(a==='guardar'&&$('#mlanc')?.checked){const ym=hoje.slice(0,7);S.meses[ym]=[...itens(ym),{id:uid(),d:hoje,desc:'Meta: '+m.nome,cat:/reserva/i.test(m.nome)?'Reserva de emergência':'Investimentos',tipo:'Investimento',v,pg:'Pix'}];keys.push(mk(ym))}
     save(...keys);render();toast(a==='guardar'?`${R(v)} guardado em "${m.nome}".`:`${R(-d)} retirado de "${m.nome}".`)}
   if(a==='delmeta'){const ix=S.metas.findIndex(x=>x.id===id);if(ix<0)return;const m=S.metas[ix];S.metas.splice(ix,1);save('config');render();toast('Meta excluída.',()=>{S.metas.splice(ix,0,m);save('config');render()})}
+  if(a==='amodo'){telaAuth(b.dataset.m);return}
+  if(a==='recarregar'){location.reload();return}
+  if(a==='sair'){sb&&sb.auth.signOut();return}
+  if(a==='importlocal'){const l=lsLoad();if(temDados(l)){fromLocal(l);ofertaLocal=false;try{localStorage.removeItem('minhas-financas-v1')}catch(e){}const ks=['config',...Object.keys(S.meses).map(mk),...Object.keys(S.faturas).map(id=>'f-'+id)];syncing=true;try{save(...ks)}finally{syncing=false}const kp=new Set();syncParcelas(kp);syncSobras(kp);if(kp.size)save(...kp);render();toast('Dados levados para a sua conta.')}return}
+  if(a==='ignorarlocal'){ofertaLocal=false;try{localStorage.setItem('wc-migrado-'+userId,'1')}catch(e){}render();return}
   if(a==='goto'){const g=b.dataset.go;if(g==='__next')go(1);else{if(g==='faturas'){fatSel=null}location.hash=g;render()}scrollTo({top:$('#view').getBoundingClientRect().top+scrollY-20,behavior:'smooth'});return}
   if(a==='fopen'){fatSel=id;fatModo='itens';fatBusca='';fatMsg='';vFat();scrollTo({top:$('#view').getBoundingClientRect().top+scrollY-20})}
   if(a==='fback'){fatSel=null;fatMsg='';vFat()}
