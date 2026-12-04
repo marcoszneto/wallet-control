@@ -451,8 +451,8 @@ let tt;function toast(msg,fn){$('#tmsg').textContent=msg;const b=$('#tbtn');b.hi
 $('#tbtn').onclick=()=>{if(undo)undo();undo=null;$('#toast').hidden=true};
 
 /* ---------- render ---------- */
-const TABS=[['lancamentos','Lançamentos'],['faturas','Faturas do cartão'],['ano','Ano'],['config','Configurações']];
-const CFG=[['perfil','Perfil'],['metas','Metas'],['categorias','Categorias']];let cfgSub='perfil';
+const TABS=[['lancamentos','Lançamentos'],['faturas','Faturas do cartão'],['metas','Metas'],['ano','Ano'],['config','Configurações']];
+const CFG=[['perfil','Perfil'],['categorias','Categorias']];let cfgSub='perfil';
 const tab=()=>{const h=location.hash.slice(1);if(CFG.some(c=>c[0]===h)){cfgSub=h;return'config'}return TABS.some(t=>t[0]===h)?h:'lancamentos'};
 const ICON={lancamentos:'<path d="M4 5.5h12M4 10h12M4 14.5h7" stroke-linecap="round"/>',
  faturas:'<rect x="2.5" y="4.5" width="15" height="11" rx="2.5"/><path d="M2.5 8.5h15M6 12.5h3" stroke-linecap="round"/>',
@@ -543,7 +543,7 @@ function vLanc(){
 }
 
 /* ---------- perfil e configurações ---------- */
-const alvo=()=>$('#cfgBody')||$('#view');
+const alvo=()=>(tab()==='config'&&$('#cfgBody'))||$('#view');
 const fotoOk=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<20000;
 const iniciais=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 function avatarHTML(sz){const pf=perfilAtual();return fotoOk(pf.avatar)?`<img class="av" src="${pf.avatar}" width="${sz}" height="${sz}" alt="">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px" aria-hidden="true">${esc(iniciais(pf.nome||pf.usuario||pf.email))}</span>`}
@@ -593,7 +593,7 @@ function editorFoto(file){return new Promise((ok,no)=>{
 })}
 function vConfig(){
   $('#view').innerHTML=`<div class="seg cfgseg" role="tablist" aria-label="Configurações">${CFG.map(([k,n])=>`<button class="sm" role="tab" data-act="cfgsub" data-k="${k}" aria-pressed="${cfgSub===k}" aria-selected="${cfgSub===k}">${n}</button>`).join('')}</div><div id="cfgBody"></div>`;
-  ({perfil:vPerfil,metas:vMetas,categorias:vCat})[cfgSub]();
+  ({perfil:vPerfil,categorias:vCat})[cfgSub]();
 }
 let perfil={usuario:'',nome:'',avatar:null,email:''};
 const perfilAtual=()=>perfil;
