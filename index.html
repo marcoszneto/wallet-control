@@ -169,6 +169,15 @@ tr.click{cursor:pointer}
 .av{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));color:#fff;font-family:Onest,system-ui,sans-serif;font-weight:600}
 .cfgseg{margin-bottom:18px}
 .pform{display:grid;gap:14px;max-width:520px}
+.cropm{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(10,12,24,.6);backdrop-filter:blur(4px)}
+.cropc{width:min(380px,calc(100vw - 24px));background:var(--bg);border-radius:26px;padding:clamp(14px,4vw,22px);display:grid;gap:14px;box-shadow:var(--shadow)}
+.cropc h2{font-size:26px;margin:0}.cropc .sub{margin:0}
+.cropst{position:relative;width:300px;height:300px;flex:none;margin:0 auto;overflow:hidden;border-radius:18px;background:#0d0f1a;cursor:grab;touch-action:none;user-select:none}
+.cropst.arr{cursor:grabbing}
+.cropst img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+.cropmask{position:absolute;left:30px;top:30px;width:240px;height:240px;border-radius:50%;box-shadow:0 0 0 400px rgba(10,12,24,.62);outline:2px solid rgba(255,255,255,.9);pointer-events:none}
+.cropz{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:18px}.cropz input{flex:1;min-height:30px;padding:0;accent-color:var(--acc);border:0;background:none}
+.cropprev{display:flex;align-items:center;gap:10px}.cropprev canvas{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
 .avrow label.btn{font-size:13px;font-weight:500;min-height:36px;padding:0 14px;color:var(--ink)}
 .avrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}.avrow .sub{flex-basis:100%;margin:0}
 .subc{font-size:12.5px;color:var(--mut);margin-left:6px;white-space:nowrap}.subc::before{content:'›';margin-right:5px}
@@ -504,6 +513,43 @@ function foto40(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type
   im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d'),s=Math.min(im.naturalWidth,im.naturalHeight);x.imageSmoothingQuality='high';
     x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,40,40);URL.revokeObjectURL(u);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.88);ok(d)};
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+/* Editor da foto, no estilo do Discord: a imagem aparece atrás de um círculo; a pessoa arrasta para posicionar
+   e usa o zoom para escolher o enquadramento. O que está dentro do círculo é salvo em 40×40 px. */
+function editorFoto(file){return new Promise((ok,no)=>{
+  if(!/^image\//.test(file.type)){no(new Error('tipo'));return}
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('img'))};
+  im.onload=()=>{
+    const S=300,D=240,O=(S-D)/2,W=im.naturalWidth,H=im.naturalHeight,base=D/Math.min(W,H);let z=1,sc=base,x=O+(D-W*sc)/2,y=O+(D-H*sc)/2;
+    const m=document.createElement('div');m.className='cropm';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','cropT');
+    m.innerHTML=`<div class="cropc"><h2 id="cropT">Editar imagem</h2><p class="sub">Arraste a imagem para posicionar e use o zoom para aproximar.</p>
+      <div class="cropst" tabindex="0" aria-label="Área da imagem. Use as setas para mover."><img alt="" draggable="false"><div class="cropmask"></div></div>
+      <div class="cropz"><span aria-hidden="true">−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></div>
+      <div class="cropprev"><canvas width="40" height="40" aria-hidden="true"></canvas><span class="sub">Assim vai aparecer (40×40 px)</span></div>
+      <div class="rowb" style="justify-content:flex-end"><button type="button" class="sm" data-c="no">Cancelar</button><button type="button" class="sm pri" data-c="ok">Aplicar</button></div></div>`;
+    document.body.appendChild(m);
+    const img=m.querySelector('img'),st=m.querySelector('.cropst'),rg=m.querySelector('input[type=range]'),pv=m.querySelector('canvas').getContext('2d');img.src=url;
+    const prende=()=>{const w=W*sc,h=H*sc;x=Math.min(O,Math.max(O+D-w,x));y=Math.min(O,Math.max(O+D-h,y))};
+    const desenha=(ctx,n)=>{ctx.clearRect(0,0,n,n);ctx.imageSmoothingQuality='high';const sx=(O-x)/sc,sy=(O-y)/sc,sw=D/sc;
+      let src=im,ssx=sx,ssy=sy,ssw=sw;while(ssw/n>2.2){const t=document.createElement('canvas'),tn=Math.max(n,Math.round(ssw/2));t.width=t.height=tn;const tc=t.getContext('2d');tc.imageSmoothingQuality='high';tc.drawImage(src,ssx,ssy,ssw,ssw,0,0,tn,tn);src=t;ssx=0;ssy=0;ssw=tn}
+      ctx.drawImage(src,ssx,ssy,ssw,ssw,0,0,n,n)};
+    const pinta=()=>{prende();img.style.width=W*sc+'px';img.style.height=H*sc+'px';img.style.transform=`translate(${x}px,${y}px)`;desenha(pv,40)};
+    const zoom=(nz,cx=S/2,cy=S/2)=>{nz=Math.min(4,Math.max(1,nz));const ns=base*nz;x=cx-(cx-x)*ns/sc;y=cy-(cy-y)*ns/sc;z=nz;sc=ns;rg.value=z;pinta()};
+    let arr=null;
+    st.addEventListener('pointerdown',e=>{arr={px:e.clientX,py:e.clientY,x,y};st.setPointerCapture(e.pointerId);st.classList.add('arr')});
+    st.addEventListener('pointermove',e=>{if(!arr)return;x=arr.x+e.clientX-arr.px;y=arr.y+e.clientY-arr.py;pinta()});
+    const solta=()=>{arr=null;st.classList.remove('arr')};st.addEventListener('pointerup',solta);st.addEventListener('pointercancel',solta);
+    st.addEventListener('wheel',e=>{e.preventDefault();const r=st.getBoundingClientRect();zoom(z*(e.deltaY<0?1.08:1/1.08),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+    st.addEventListener('keydown',e=>{const d={ArrowLeft:[6,0],ArrowRight:[-6,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(d){e.preventDefault();x+=d[0];y+=d[1];pinta()}if(e.key==='+'||e.key==='=')zoom(z+.1);if(e.key==='-')zoom(z-.1)});
+    rg.addEventListener('input',()=>zoom(+rg.value));
+    const fecha=v=>{document.removeEventListener('keydown',tecla);m.remove();URL.revokeObjectURL(url);ok(v)};
+    const aplica=()=>{const c=document.createElement('canvas');c.width=c.height=40;desenha(c.getContext('2d'),40);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.9);fecha(d)};
+    const tecla=e=>{if(e.key==='Escape')fecha(null);if(e.key==='Enter'&&e.target!==rg)aplica()};document.addEventListener('keydown',tecla);
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)b.dataset.c==='ok'?aplica():fecha(null);else if(e.target===m)fecha(null)});
+    pinta();st.focus();
+  };
+  im.src=url;
+})}
 function vConfig(){
   $('#view').innerHTML=`<div class="seg cfgseg" role="tablist" aria-label="Configurações">${CFG.map(([k,n])=>`<button class="sm" role="tab" data-act="cfgsub" data-k="${k}" aria-pressed="${cfgSub===k}" aria-selected="${cfgSub===k}">${n}</button>`).join('')}</div><div id="cfgBody"></div>`;
   ({perfil:vPerfil,metas:vMetas,categorias:vCat})[cfgSub]();
@@ -523,14 +569,14 @@ async function carregarPerfil(email){
 function vPerfil(){
   const pf=perfil;
   alvo().innerHTML=`<h2>Perfil</h2>${pf.semTabela?'<div class="note"><span>Para usar o perfil, rode de novo o arquivo supabase.sql no SQL Editor do Supabase.</span></div>':''}
-  <form class="pform" id="fperfil"><div class="avrow">${avatarHTML(40)}<div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">A foto é recortada em quadrado e reduzida para 40×40 px.</span></div>
+  <form class="pform" id="fperfil"><div class="avrow">${avatarHTML(40)}<div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">Depois de escolher, você ajusta a posição e o zoom. A foto é salva em 40×40 px.</span></div>
   <label>Nome de exibição<input id="pnm" maxlength="40" value="${esc(pf.nome)}" placeholder="Como você quer ser chamado"></label>
   <label>Nome de usuário<input id="pus" maxlength="20" value="${esc(pf.usuario)}" autocomplete="username" pattern="[a-z0-9._]{3,20}" required><span class="sub">De 3 a 20 caracteres: letras minúsculas, números, ponto e sublinhado. Também serve para entrar no app.</span></label>
   <label>E-mail<input value="${esc(pf.email)}" disabled></label>
   <div><button class="pri">Salvar perfil</button></div></form>
   <h2 style="margin-top:30px">Alterar senha</h2>
   <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form>`;
-  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await foto40(f);const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
+  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
   $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40),us=$('#pus').value.trim().toLowerCase();
     if(!USR.test(us)){toast('Nome de usuário: 3 a 20 caracteres, só letras minúsculas, números, ponto e sublinhado.');$('#pus').focus();return}
     const{error}=await sb.from('perfis').update({nome:nm||null,usuario:us,atualizado:new Date().toISOString()}).eq('user_id',userId);
