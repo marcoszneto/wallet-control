@@ -161,6 +161,16 @@ select.selcat{box-shadow:inset 4px 0 0 var(--c);background:color-mix(in srgb,var
 tr.click{cursor:pointer}
 .scroll{overflow-x:auto}
 .tabbar{display:none}
+.conta{display:grid;gap:10px;padding:0 6px;margin-top:auto}
+.perfilb{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;min-height:52px;border-radius:18px;border:0;background:var(--card2);text-align:left;width:100%}
+.perfilb:hover{background:var(--card)}
+.perfilb .pn{display:grid;min-width:0;line-height:1.25}.perfilb b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobav{width:auto;min-height:40px;padding:4px;border-radius:999px;background:transparent}
+.av{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));color:#fff;font-family:Onest,system-ui,sans-serif;font-weight:600}
+.cfgseg{margin-bottom:18px}
+.pform{display:grid;gap:14px;max-width:520px}
+.avrow label.btn{font-size:13px;font-weight:500;min-height:36px;padding:0 14px;color:var(--ink)}
+.avrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}.avrow .sub{flex-basis:100%;margin:0}
 .subc{font-size:12.5px;color:var(--mut);margin-left:6px;white-space:nowrap}.subc::before{content:'›';margin-right:5px}
 #fcat{grid-template-columns:minmax(140px,1fr) minmax(0,2fr) auto}
 .cg{margin-top:24px}.cg h3{margin-bottom:4px}
@@ -186,7 +196,6 @@ tr.click{cursor:pointer}
 .linkb:hover{background:none;text-decoration:underline}
 .amsg{font-size:14px;padding:10px 14px;border-radius:14px;background:var(--peach);color:var(--peachk)}
 .amsg.ok{background:light-dark(#dff5ea,#173a2c);color:var(--grn)}
-.conta{display:grid;gap:8px;padding:0 10px;margin-top:auto}
 .conta .who{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rail .chip{margin-top:0}
 @media(max-width:1100px){.hero{grid-template-columns:1fr}.aside{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
@@ -203,12 +212,12 @@ tr.click{cursor:pointer}
   <aside class="rail">
     <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="24" height="17" rx="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7.5 19 3.6a2 2 0 0 1 2.5 1.6L22 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="21.5" cy="15.5" r="1.9" fill="currentColor"/></svg><span>Wallet <i>Control</i></span></div>
     <nav class="navl" id="tabs" aria-label="Seções"></nav>
-    <div class="conta"><span class="who" id="who"></span><button class="sm" data-act="sair">Sair da conta</button></div>
+    <div class="conta"><button class="perfilb" data-act="cfg" aria-label="Abrir configurações do perfil"><span id="avatar"></span><span class="pn"><b id="pnome">Seu perfil</b><span class="who" id="who"></span></span></button><div class="rowb" style="margin:0"><button class="sm" data-act="cfg">Configurações</button><button class="sm" data-act="sair">Sair</button></div></div>
     <span class="chip" id="st">Carregando…</span>
   </aside>
   <main class="main">
     <div class="top">
-      <div class="mob brand" style="padding:0;font-size:24px;width:100%;justify-content:space-between">Wallet&nbsp;<i>Control</i><button class="sm" data-act="sair" style="margin-left:auto">Sair</button></div><h1 id="titulo">Seu mês</h1>
+      <div class="mob brand" style="padding:0;font-size:24px;width:100%;justify-content:space-between">Wallet&nbsp;<i>Control</i><button class="perfilb mobav" data-act="cfg" aria-label="Configurações do perfil" style="margin-left:auto"><span id="avm"></span></button><button class="sm" data-act="sair">Sair</button></div><h1 id="titulo">Seu mês</h1>
       <div class="nav">
         <button id="prev" aria-label="Mês anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <b id="mes">…</b>
@@ -323,14 +332,16 @@ const errAuth=e=>{const m=String(e&&e.message||e||'');
   if(/not authorized/i.test(m))return'O envio de e-mails ainda não está configurado neste projeto, então não foi possível mandar a mensagem.';
   if(/rate limit|security purposes|too many/i.test(m))return'Muitas tentativas seguidas. Aguarde um pouco e tente de novo.';
   if(/fetch|network/i.test(m))return'Sem conexão com o servidor. Verifique sua internet.';
+  if(/Database error saving new user/i.test(m))return'Não foi possível criar a conta. O nome de usuário pode já estar em uso.';
+  if(/Could not find the function|schema cache|perfis/i.test(m))return'O banco de dados precisa ser atualizado: rode de novo o arquivo supabase.sql no SQL Editor do Supabase.';
   return'Não foi possível concluir: '+m;};
 function telaAuth(modo,msg){
   authModo=modo||authModo;authMsg=msg===undefined?null:msg;const box=$('#auth');box.hidden=false;
   const M=authMsg?`<div class="amsg${authMsg.ok?' ok':''}">${esc(authMsg.t)}</div>`:'';
   const T={entrar:['Entrar','Suas finanças, na sua conta.'],criar:['Criar conta','Cada conta guarda só os próprios lançamentos.'],esqueci:['Recuperar senha','Enviaremos um link para você criar uma senha nova.'],nova:['Nova senha','Digite a senha nova da sua conta.'],carregando:['Carregando…',''],erro:['Algo deu errado','']}[authModo];
   let f='';
-  if(authModo==='entrar')f=`<form id="af"><label>E-mail<input id="ae" type="email" autocomplete="email" required></label><label>Senha<input id="ap" type="password" autocomplete="current-password" required minlength="6"></label><button class="pri">Entrar</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="criar">Criar uma conta</button><button class="linkb" data-act="amodo" data-m="esqueci">Esqueci minha senha</button></div>`;
-  if(authModo==='criar')f=`<form id="af"><label>E-mail<input id="ae" type="email" autocomplete="email" required></label><label>Senha (mínimo de 6 caracteres)<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><label>Repita a senha<input id="ap2" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Criar conta</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="entrar">Já tenho conta</button></div>`;
+  if(authModo==='entrar')f=`<form id="af"><label>E-mail ou nome de usuário<input id="ae" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Senha<input id="ap" type="password" autocomplete="current-password" required minlength="6"></label><button class="pri">Entrar</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="criar">Criar uma conta</button><button class="linkb" data-act="amodo" data-m="esqueci">Esqueci minha senha</button></div>`;
+  if(authModo==='criar')f=`<form id="af"><label>Nome de usuário<input id="au" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[a-z0-9._]{3,20}" required placeholder="ex.: ana.souza"><span class="sub">3 a 20 caracteres: letras minúsculas, números, ponto e sublinhado.</span></label><label>E-mail<input id="ae" type="email" autocomplete="email" required></label><label>Senha (mínimo de 6 caracteres)<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><label>Repita a senha<input id="ap2" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Criar conta</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="entrar">Já tenho conta</button></div>`;
   if(authModo==='esqueci')f=`<form id="af"><label>E-mail da conta<input id="ae" type="email" autocomplete="email" required></label><button class="pri">Enviar link</button></form><div class="links"><button class="linkb" data-act="amodo" data-m="entrar">Voltar para entrar</button></div>`;
   if(authModo==='nova')f=`<form id="af"><label>Senha nova<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Salvar senha</button></form>`;
   if(authModo==='erro')f=`<button class="pri" data-act="recarregar">Tentar de novo</button>`;
@@ -339,9 +350,12 @@ function telaAuth(modo,msg){
   af.onsubmit=async ev=>{ev.preventDefault();const bt=af.querySelector('button.pri'),txt=bt.textContent;bt.disabled=true;bt.textContent='Aguarde…';
     const em=$('#ae')?$('#ae').value.trim():'',pw=$('#ap')?$('#ap').value:'';
     try{
-      if(authModo==='entrar'){const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
-      else if(authModo==='criar'){if(pw!==$('#ap2').value){telaAuth('criar',{t:'As duas senhas não são iguais.'});return}
-        const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:VOLTA}});if(error)throw error;
+      if(authModo==='entrar'){let login=em;if(!em.includes('@')){const r=await sb.rpc('email_por_usuario',{nome:em.toLowerCase()});if(r.error)throw r.error;if(!r.data){telaAuth('entrar',{t:'Nome de usuário não encontrado.'});return}login=r.data}
+        const{error}=await sb.auth.signInWithPassword({email:login,password:pw});if(error)throw error}
+      else if(authModo==='criar'){const us=$('#au').value.trim().toLowerCase();if(!USR.test(us)){telaAuth('criar',{t:'Nome de usuário: 3 a 20 caracteres, só letras minúsculas, números, ponto e sublinhado.'});return}
+        if(pw!==$('#ap2').value){telaAuth('criar',{t:'As duas senhas não são iguais.'});return}
+        const d0=await sb.rpc('usuario_disponivel',{nome:us});if(d0.error)throw d0.error;if(!d0.data){telaAuth('criar',{t:'Esse nome de usuário já está em uso. Escolha outro.'});return}
+        const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:VOLTA,data:{usuario:us}}});if(error)throw error;
         if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){telaAuth('entrar',{t:'Já existe uma conta com este e-mail. Entre com a sua senha.'});return}
         if(!data.session)telaAuth('entrar',{ok:1,t:`Conta criada. Enviamos um link de confirmação para ${em}. Clique nele e depois entre aqui.`})}
       else if(authModo==='esqueci'){const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:VOLTA});if(error)throw error;telaAuth('entrar',{ok:1,t:`Se existir uma conta com ${em}, você vai receber um link para criar uma senha nova.`})}
@@ -362,6 +376,7 @@ async function carregar(){
     else if(k.startsWith('f-'))S.faturas[k.slice(2)]=b}
   let migrado=false;try{migrado=localStorage.getItem('wc-migrado-'+userId)==='1'}catch(e){}
   ofertaLocal=!(data||[]).length&&!migrado&&!!temDados(lsLoad());
+  await carregarPerfil(perfil.email);
   $('#auth').hidden=true;status('ok');start();
 }
 /* Cada "documento" do app vira uma linha da tabela docs (user_id, key, body). As regras do banco (RLS)
@@ -377,8 +392,8 @@ async function init(){
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){userId=session&&session.user?session.user.id:userId;setTimeout(()=>telaAuth('nova'),0);return}
     const u=session&&session.user;
-    if(u){$('#who').textContent=u.email||'';if(u.id!==userId){userId=u.id;setTimeout(carregar,0)}}
-    else{userId=null;vazio();render();telaAuth('entrar',ev==='SIGNED_OUT'?{ok:1,t:'Você saiu da conta.'}:authMsg)}
+    if(u){perfil.email=u.email||'';if(u.id!==userId){userId=u.id;setTimeout(carregar,0)}}
+    else{userId=null;perfil={usuario:'',nome:'',avatar:null,email:''};vazio();render();telaAuth('entrar',ev==='SIGNED_OUT'?{ok:1,t:'Você saiu da conta.'}:authMsg)}
   });
 }
 
@@ -387,31 +402,33 @@ let tt;function toast(msg,fn){$('#tmsg').textContent=msg;const b=$('#tbtn');b.hi
 $('#tbtn').onclick=()=>{if(undo)undo();undo=null;$('#toast').hidden=true};
 
 /* ---------- render ---------- */
-const TABS=[['lancamentos','Lançamentos'],['faturas','Faturas do cartão'],['orcamento','Orçamento'],['metas','Metas'],['ano','Ano'],['categorias','Categorias']];
-const tab=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'lancamentos'};
+const TABS=[['lancamentos','Lançamentos'],['faturas','Faturas do cartão'],['ano','Ano'],['config','Configurações']];
+const CFG=[['perfil','Perfil'],['metas','Metas'],['categorias','Categorias']];let cfgSub='perfil';
+const tab=()=>{const h=location.hash.slice(1);if(CFG.some(c=>c[0]===h)){cfgSub=h;return'config'}return TABS.some(t=>t[0]===h)?h:'lancamentos'};
 const ICON={lancamentos:'<path d="M4 5.5h12M4 10h12M4 14.5h7" stroke-linecap="round"/>',
  faturas:'<rect x="2.5" y="4.5" width="15" height="11" rx="2.5"/><path d="M2.5 8.5h15M6 12.5h3" stroke-linecap="round"/>',
  orcamento:'<circle cx="10" cy="10" r="7"/><path d="M10 3v7l5 4.5" stroke-linecap="round" stroke-linejoin="round"/>',
  metas:'<path d="M5 17.5V3.5M5 4h9l-2 3.25L14 10.5H5" stroke-linecap="round" stroke-linejoin="round"/>',
  ano:'<path d="M4 16.5V11M8 16.5V6M12 16.5V9M16 16.5V4" stroke-linecap="round"/>',
+ config:'<circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4" stroke-linecap="round"/>',
  categorias:'<path d="M3.5 10.2V4.5a1 1 0 0 1 1-1h5.7l6.3 6.3a1 1 0 0 1 0 1.4l-5.3 5.3a1 1 0 0 1-1.4 0z" stroke-linejoin="round"/><circle cx="7.3" cy="7.3" r="1.2"/>'};
 const ico=k=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${ICON[k]}</svg>`;
 let cresceu=false;
 function render(){
   $('#mes').textContent=nomeMes(cur);
-  const tb=TABS.map(([k,n])=>`<a href="#${k}"${tab()===k?' aria-current="page"':''}>${ico(k)}<span>${n}</span></a>`).join('');
-  $('#tabs').innerHTML=tb;$('#tabbar').innerHTML=tb;
+  const lk=([k,n])=>`<a href="#${k}"${tab()===k?' aria-current="page"':''}>${ico(k)}<span>${n}</span></a>`;
+  $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='config').map(lk).join('');$('#tabbar').innerHTML=TABS.map(lk).join('');pintaPerfil();
   $('#titulo').textContent=TABS.find(t=>t[0]===tab())[1];
   if(!ready){$('#resumo').innerHTML='<div class="bal"><div class="lbl">Carregando seus dados…</div><div class="big">&nbsp;</div></div>';return}
   $('#ex').innerHTML=ofertaLocal?'<div class="note"><span>Encontramos lançamentos salvos neste navegador. Quer levá-los para a sua conta?</span><span class="rowb" style="margin:0"><button class="sm pri" data-act="importlocal">Levar para a conta</button><button class="sm" data-act="ignorarlocal">Agora não</button></span></div>':hasEx()?'<div class="note"><span>Você está vendo dados de exemplo para conhecer o app. Seu orçamento é mantido.</span><button class="sm" data-act="zerar">Começar do zero</button></div>':'';
-  resumo();
-  ({lancamentos:vLanc,faturas:vFat,orcamento:vOrc,metas:vMetas,ano:vAno,categorias:vCat})[tab()]();
+  const emCfg=tab()==='config';$('#resumo').hidden=emCfg;document.querySelector('.top .nav').hidden=emCfg;
+  if(!emCfg)resumo();
+  ({lancamentos:vLanc,faturas:vFat,orcamento:vOrc,metas:vMetas,ano:vAno,config:vConfig})[tab()]();
 }
 function dicas(t,pct){
   const out=[],nm=MESL[+cur.slice(5)-1];
   if(t.saldo<0)out.push({tag:'Atenção',txt:`O mês está ${R(-t.saldo)} no negativo.`,go:'lancamentos',b:'Ver lançamentos'});
   const over=catsDe('Despesa').filter(c=>(S.orc[c]||0)>0&&gasto(cur,c)>S.orc[c]);
-  if(over.length)out.push({tag:'Orçamento',txt:over.length===1?`${over[0]} passou ${R(gasto(cur,over[0])-S.orc[over[0]])} do orçamento.`:`${over.length} categorias passaram do orçamento.`,go:'orcamento',b:'Ver orçamento'});
   const sem=Object.values(S.faturas).filter(f=>f.mes===cur).reduce((a,f)=>a+(f.itens||[]).filter(i=>i.inc&&i.cat===SEM).length,0)+itens(cur).filter(i=>i.cat===SEM&&!i.fat).length;
   if(sem)out.push({tag:'Categorias',txt:`${sem} ${sem>1?'compras ainda estão':'compra ainda está'} sem categoria.`,go:'faturas',b:'Categorizar'});
   const nx=shift(cur,1),pv=itens(nx).filter(i=>i.prev).reduce((a,i)=>a+(Number(i.v)||0),0);
@@ -475,6 +492,56 @@ function vLanc(){
     toast(ym===cur?(e?'Lançamento atualizado.':'Lançamento adicionado.'):'Lançado em '+nomeMes(ym).toLowerCase()+'.');
     if(!e)$('#fv').focus()};
 }
+
+/* ---------- perfil e configurações ---------- */
+const alvo=()=>$('#cfgBody')||$('#view');
+const fotoOk=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<20000;
+const iniciais=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
+function avatarHTML(sz){const pf=perfilAtual();return fotoOk(pf.avatar)?`<img class="av" src="${pf.avatar}" width="${sz}" height="${sz}" alt="">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px" aria-hidden="true">${esc(iniciais(pf.nome||pf.usuario||pf.email))}</span>`}
+function pintaPerfil(){const pf=perfilAtual(),a=$('#avatar'),n=$('#pnome');if(!a||!n)return;a.innerHTML=avatarHTML(40);n.textContent=pf.nome||pf.usuario||'Seu perfil';const w=$('#who');if(w)w.textContent=pf.usuario?'@'+pf.usuario:(pf.email||'');const m=$('#avm');if(m)m.innerHTML=avatarHTML(32)}
+/* Foto: recorta o centro em quadrado e reduz para 40×40 px. */
+function foto40(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type)){no(new Error('tipo'));return}const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d'),s=Math.min(im.naturalWidth,im.naturalHeight);x.imageSmoothingQuality='high';
+    x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,40,40);URL.revokeObjectURL(u);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.88);ok(d)};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
+function vConfig(){
+  $('#view').innerHTML=`<div class="seg cfgseg" role="tablist" aria-label="Configurações">${CFG.map(([k,n])=>`<button class="sm" role="tab" data-act="cfgsub" data-k="${k}" aria-pressed="${cfgSub===k}" aria-selected="${cfgSub===k}">${n}</button>`).join('')}</div><div id="cfgBody"></div>`;
+  ({perfil:vPerfil,metas:vMetas,categorias:vCat})[cfgSub]();
+}
+let perfil={usuario:'',nome:'',avatar:null,email:''};
+const perfilAtual=()=>perfil;
+const USR=/^[a-z0-9._]{3,20}$/;
+async function carregarPerfil(email){
+  perfil={usuario:'',nome:'',avatar:null,email:email||''};
+  const{data,error}=await sb.from('perfis').select('usuario,nome,avatar').maybeSingle();
+  if(error){perfil.semTabela=/perfis|relation|schema cache/i.test(error.message||'');return}
+  if(data){Object.assign(perfil,{usuario:data.usuario||'',nome:data.nome||'',avatar:fotoOk(data.avatar)?data.avatar:null});return}
+  // conta criada antes dos perfis: cria um a partir do e-mail
+  let base=String(email||'usuario').split('@')[0].toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,16);if(base.length<3)base='usuario';
+  for(let i=0;i<5;i++){const u=i?base+Math.floor(Math.random()*900+100):base;const r=await sb.from('perfis').insert({user_id:userId,usuario:u});if(!r.error){perfil.usuario=u;return}}
+}
+function vPerfil(){
+  const pf=perfil;
+  alvo().innerHTML=`<h2>Perfil</h2>${pf.semTabela?'<div class="note"><span>Para usar o perfil, rode de novo o arquivo supabase.sql no SQL Editor do Supabase.</span></div>':''}
+  <form class="pform" id="fperfil"><div class="avrow">${avatarHTML(40)}<div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">A foto é recortada em quadrado e reduzida para 40×40 px.</span></div>
+  <label>Nome de exibição<input id="pnm" maxlength="40" value="${esc(pf.nome)}" placeholder="Como você quer ser chamado"></label>
+  <label>Nome de usuário<input id="pus" maxlength="20" value="${esc(pf.usuario)}" autocomplete="username" pattern="[a-z0-9._]{3,20}" required><span class="sub">De 3 a 20 caracteres: letras minúsculas, números, ponto e sublinhado. Também serve para entrar no app.</span></label>
+  <label>E-mail<input value="${esc(pf.email)}" disabled></label>
+  <div><button class="pri">Salvar perfil</button></div></form>
+  <h2 style="margin-top:30px">Alterar senha</h2>
+  <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form>`;
+  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await foto40(f);const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
+  $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40),us=$('#pus').value.trim().toLowerCase();
+    if(!USR.test(us)){toast('Nome de usuário: 3 a 20 caracteres, só letras minúsculas, números, ponto e sublinhado.');$('#pus').focus();return}
+    const{error}=await sb.from('perfis').update({nome:nm||null,usuario:us,atualizado:new Date().toISOString()}).eq('user_id',userId);
+    if(error){toast(/duplicate|unique/i.test(error.message)?'Esse nome de usuário já está em uso.':errAuth(error));return}
+    perfil.nome=nm;perfil.usuario=us;render();toast('Perfil salvo.')};
+  $('#fsenha').onsubmit=async ev=>{ev.preventDefault();const at=$('#sat').value,nv=$('#snv').value;if(nv!==$('#snv2').value){toast('As duas senhas novas não são iguais.');return}
+    const bt=ev.target.querySelector('button.pri');bt.disabled=true;
+    try{const c=await sb.auth.signInWithPassword({email:perfil.email,password:at});if(c.error){toast('A senha atual está incorreta.');return}
+      const{error}=await sb.auth.updateUser({password:nv});if(error)throw error;ev.target.reset();toast('Senha alterada.')}
+    catch(e){toast(errAuth(e))}finally{bt.disabled=false}};
+}
 /* ---------- categorias e subcategorias ---------- */
 let catDel=null;
 let catEdit=null;
@@ -487,7 +554,7 @@ function vCat(){
       return`<div class="crow2"><div class="ch">${cab}</div>
       ${catDel===c?`<p class="sub" style="margin:0">${n?`Os ${n} lançamentos e compras desta categoria passam para "${SEM}".`:'Ela não é usada em nenhum lançamento.'}${cart?' O total das faturas do cartão também passa para "'+SEM+'".':''}</p>`:''}
       <div class="subs">${subs.map(s=>`<span class="chipsub">${esc(s)}<button type="button" aria-label="Remover a subcategoria ${esc(s)}" data-act="subdel" data-c="${esc(c)}" data-s="${esc(s)}">×</button></span>`).join('')}<form class="subadd" data-c="${esc(c)}"><input maxlength="30" placeholder="Nova subcategoria" aria-label="Nova subcategoria de ${esc(c)}"><button class="sm">Adicionar</button></form></div></div>`}).join('')}</section>`};
-  $('#view').innerHTML=`<h2>Categorias</h2><p class="sub" style="margin:-4px 0 16px">Crie, renomeie, troque a cor ou exclua qualquer categoria. Em cada uma você pode ter subcategorias, que aparecem para escolher nos lançamentos. "${SEM}" é fixa: é para onde vão os lançamentos de uma categoria excluída.</p>
+  alvo().innerHTML=`<h2>Categorias</h2><p class="sub" style="margin:-4px 0 16px">Crie, renomeie, troque a cor ou exclua qualquer categoria. Em cada uma você pode ter subcategorias, que aparecem para escolher nos lançamentos. "${SEM}" é fixa: é para onde vão os lançamentos de uma categoria excluída.</p>
   <form class="add" id="fcat"><label>Tipo<select id="ct">${TIPOS.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Nova categoria<input id="cn" maxlength="30" placeholder="Ex.: Pet, Presentes, Viagens"></label><button class="pri">Criar categoria</button></form>
   ${grupo('Despesa','Despesas')}${grupo('Receita','Receitas')}${grupo('Investimento','Investimentos')}`;
   const existe=n=>[...catsDe('Despesa'),...catsDe('Receita'),...catsDe('Investimento')].some(c=>c.toLowerCase()===n.toLowerCase());
@@ -524,7 +591,7 @@ function vOrc(){
 }
 const mesesAte=ym=>{const[a,b]=hoje.slice(0,7).split('-').map(Number),[y,m]=String(ym).split('-').map(Number);return Math.max(1,(y-a)*12+(m-b))};
 function vMetas(){
-  $('#view').innerHTML=`<h2>Metas</h2>${S.metas.length?`<div class="metas">${S.metas.map(m=>{const al=Number(m.alvo)||0,g=Number(m.guardado)||0,f=Math.max(0,al-g),p=al?Math.min(1,g/al):0,pr=String(m.prazo||'');return`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(m.nome)}</b><span class="sub">${pr?'até '+esc(MES[+pr.slice(5)-1]+'/'+pr.slice(0,4)):''}</span></div>
+  alvo().innerHTML=`<h2>Metas</h2>${S.metas.length?`<div class="metas">${S.metas.map(m=>{const al=Number(m.alvo)||0,g=Number(m.guardado)||0,f=Math.max(0,al-g),p=al?Math.min(1,g/al):0,pr=String(m.prazo||'');return`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(m.nome)}</b><span class="sub">${pr?'até '+esc(MES[+pr.slice(5)-1]+'/'+pr.slice(0,4)):''}</span></div>
     <div class="mid">${R(g)} <span class="sub">de ${R(al)}</span></div><div class="bar"><i style="width:${p*100}%"></i></div>
     <div class="sub">${f?`Faltam ${R(f)}${pr?` · guarde ${R(f/mesesAte(pr))} por mês`:''}`:'<span class="pos">Meta alcançada!</span>'}</div>
     <div class="row"><input id="g-${esc(m.id)}" inputmode="decimal" placeholder="Valor" aria-label="Valor para ${esc(m.nome)}"><button class="sm" data-act="guardar" data-id="${esc(m.id)}">Guardar</button><button class="sm" data-act="retirar" data-id="${esc(m.id)}">Retirar</button><button class="sm" data-act="delmeta" data-id="${esc(m.id)}">Excluir</button></div></div>`}).join('')}</div>`:'<div class="empty">Nenhuma meta ainda. Crie a primeira abaixo.</div>'}
@@ -869,6 +936,9 @@ document.addEventListener('click',ev=>{
   if(a==='sair'){sb&&sb.auth.signOut();return}
   if(a==='importlocal'){const l=lsLoad();if(temDados(l)){fromLocal(l);ofertaLocal=false;try{localStorage.removeItem('minhas-financas-v1')}catch(e){}const ks=['config',...Object.keys(S.meses).map(mk),...Object.keys(S.faturas).map(id=>'f-'+id)];syncing=true;try{save(...ks)}finally{syncing=false}const kp=new Set();syncParcelas(kp);syncSobras(kp);if(kp.size)save(...kp);render();toast('Dados levados para a sua conta.')}return}
   if(a==='ignorarlocal'){ofertaLocal=false;try{localStorage.setItem('wc-migrado-'+userId,'1')}catch(e){}render();return}
+  if(a==='cfg'){cfgSub='perfil';if(location.hash==='#perfil')render();else location.hash='perfil';return}
+  if(a==='cfgsub'){cfgSub=b.dataset.k;catEdit=null;catDel=null;if(location.hash==='#'+cfgSub)vConfig();else location.hash=cfgSub;return}
+  if(a==='semfoto'){sb.from('perfis').update({avatar:null}).eq('user_id',userId).then(({error})=>{if(error){toast(errAuth(error));return}perfil.avatar=null;render();toast('Foto removida.')});return}
   if(a==='catedit'){catEdit=b.dataset.c;catDel=null;vCat();return}
   if(a==='cateditno'){catEdit=null;vCat();return}
   if(a==='catdel'){catDel=b.dataset.c;catEdit=null;vCat();return}

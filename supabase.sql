@@ -34,3 +34,63 @@ create policy "docs: apagar os proprios" on public.docs
 -- Só quem está logado acessa a tabela; visitantes sem login não acessam nada.
 revoke all on public.docs from anon;
 grant select, insert, update, delete on public.docs to authenticated;
+
+-- =====================================================================
+-- Perfis: nome de usuário, nome de exibição e foto (40×40) de cada conta
+-- =====================================================================
+create table if not exists public.perfis (
+  user_id    uuid        primary key references auth.users (id) on delete cascade,
+  usuario    text        not null unique check (usuario ~ '^[a-z0-9._]{3,20}$'),
+  nome       text        check (nome is null or char_length(nome) <= 40),
+  avatar     text        check (avatar is null or (char_length(avatar) < 20000 and avatar ~ '^data:image/(png|jpeg|webp);base64,')),
+  atualizado timestamptz not null default now()
+);
+
+alter table public.perfis enable row level security;
+
+drop policy if exists "perfis: ler o proprio"    on public.perfis;
+drop policy if exists "perfis: criar o proprio"  on public.perfis;
+drop policy if exists "perfis: alterar o proprio" on public.perfis;
+
+create policy "perfis: ler o proprio" on public.perfis
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "perfis: criar o proprio" on public.perfis
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "perfis: alterar o proprio" on public.perfis
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+revoke all on public.perfis from anon;
+grant select, insert, update on public.perfis to authenticated;
+
+-- Cria o perfil automaticamente quando uma conta nova é criada,
+-- com o nome de usuário escolhido no cadastro.
+create or replace function public.criar_perfil()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.perfis (user_id, usuario)
+  values (new.id, lower(coalesce(nullif(new.raw_user_meta_data ->> 'usuario', ''),
+                                 'user' || substr(replace(new.id::text, '-', ''), 1, 10))));
+  return new;
+end $$;
+
+drop trigger if exists ao_criar_conta on auth.users;
+create trigger ao_criar_conta after insert on auth.users
+  for each row execute function public.criar_perfil();
+
+-- Cadastro: confere se o nome de usuário está livre.
+create or replace function public.usuario_disponivel(nome text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from public.perfis where usuario = lower(nome));
+$$;
+
+-- Login por nome de usuário: devolve o e-mail da conta para o app entrar com a senha.
+create or replace function public.email_por_usuario(nome text)
+returns text language sql stable security definer set search_path = '' as $$
+  select u.email from auth.users u join public.perfis p on p.user_id = u.id
+  where p.usuario = lower(nome);
+$$;
+
+revoke all on function public.usuario_disponivel(text) from public;
+revoke all on function public.email_por_usuario(text)  from public;
+grant execute on function public.usuario_disponivel(text) to anon, authenticated;
+grant execute on function public.email_por_usuario(text)  to anon, authenticated;

@@ -11,8 +11,11 @@ Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`ind
   - As parcelas que ainda faltam são previstas nos meses seguintes.
   - O app lembra a categoria de cada estabelecimento para as próximas faturas.
 - **Sobra do mês:** o saldo de cada mês encerrado passa sozinho para o mês seguinte.
-- **Orçamento** por categoria, **Metas** com quanto guardar por mês, e a visão do **Ano**.
-- **Categorias:** crie, renomeie, troque a cor ou exclua qualquer categoria, inclusive as padrão. Cada uma pode ter as próprias subcategorias (por exemplo, Alimentação › Mercado, Restaurante). As subcategorias aparecem para escolher nos lançamentos.
+- **Ano:** o ano inteiro mês a mês.
+- **Configurações** (pelo seu perfil, no canto do menu):
+  - **Perfil:** foto (recortada e reduzida para 40×40 px), nome de exibição, nome de usuário e troca de senha;
+  - **Metas:** quanto guardar por mês para cada objetivo;
+  - **Categorias:** crie, renomeie, troque a cor ou exclua qualquer categoria, inclusive as padrão. Cada uma pode ter as próprias subcategorias (por exemplo, Alimentação › Mercado, Restaurante). As subcategorias aparecem para escolher nos lançamentos.
 - **Relatório em PDF** de faturas e despesas, com filtro de período e de cartão, e a escolha de quais seções incluir.
 
 ## Como usar
@@ -30,7 +33,7 @@ Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`ind
 
 ## Contas e onde ficam os dados
 
-Cada pessoa cria a própria conta com e-mail e senha. Os dados ficam num banco de dados no [Supabase](https://supabase.com):
+Cada pessoa cria a própria conta com nome de usuário, e-mail e senha, e pode entrar tanto pelo e-mail quanto pelo nome de usuário. Os dados ficam num banco de dados no [Supabase](https://supabase.com):
 
 - cada conta só enxerga e altera os próprios lançamentos, faturas, metas e orçamento. Isso é garantido pelas regras do próprio banco (Row Level Security), não só pelo app;
 - os dados acompanham a conta, então a pessoa entra de qualquer computador ou celular e encontra tudo;
@@ -38,7 +41,7 @@ Cada pessoa cria a própria conta com e-mail e senha. Os dados ficam num banco d
 
 ### Configurar o Supabase (uma vez só)
 
-1. **Criar a tabela:** no painel do Supabase, abra **SQL Editor**, cole o conteúdo de [`supabase.sql`](supabase.sql) e clique em **Run**.
+1. **Criar as tabelas:** no painel do Supabase, abra **SQL Editor**, cole o conteúdo de [`supabase.sql`](supabase.sql) e clique em **Run**. Sempre que o arquivo for atualizado, rode de novo: ele pode ser executado mais de uma vez sem perder dados.
 2. **Permitir criar conta sem e-mail de confirmação:** em **Authentication → Sign In / Providers → Email**, desligue **Confirm email** e salve.
    Sem um servidor de e-mail próprio (SMTP), o Supabase só envia e-mails para membros da equipe do projeto, então as outras pessoas não receberiam a confirmação.
 3. **Endereço do app:** em **Authentication → URL Configuration**, coloque em **Site URL** o endereço onde o app fica, por exemplo `https://marcoszneto.github.io/wallet-control/`, e adicione o mesmo endereço em **Redirect URLs**.
