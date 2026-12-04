@@ -495,17 +495,17 @@ function dmDe(s){const m=s.match(/^(\d{1,2})\s*(?:de\s+)?([a-zç]{3})/i);if(m&&M
    (assim "USD 10,00 58,40" fica com 58,40 e textos de outra coluna depois do valor são ignorados).
    Um "-" logo depois do valor marca crédito/estorno. Se depois do valor vier outra data, há uma segunda compra na mesma linha. */
 function parseLinhas(lines){
-  const out=[];
+  const out=[],colRS=/\bR\$\s+US\$/.test(lines.join('\n'));
   for(const raw of lines){
     const ln=raw.trim();let m=ln.match(D0);if(!m)continue;let p=m[0].length,dt=m[1];
     while(true){
       const VR=new RegExp('(?<![\\d.,])(-\\s?|−\\s?)?('+MONEY+')','g');VR.lastIndex=p;let v=null,vm;
       while((vm=VR.exec(ln))){if(vm.index<=p)continue;const after=ln.slice(VR.lastIndex),sg=after.match(/^\s?-(?=\s|$)/),nx=after.slice(sg?sg[0].length:0).trimStart();
-        if(ISMONEY.test(nx))continue;v={i:vm.index,end:VR.lastIndex+(sg?sg[0].length:0),neg:!!(vm[1]||sg),val:brl(vm[2])};break}
+        if(!colRS&&ISMONEY.test(nx))continue;v={i:vm.index,end:VR.lastIndex+(sg?sg[0].length:0),neg:!!(vm[1]||sg),val:brl(vm[2])};break}
       if(!v)break;
       let desc=ln.slice(p,v.i).replace(/\s+/g,' ').trim(),parc=null;
-      const pms=[...desc.matchAll(/(\d{2})\s?\/\s?(\d{2})(?=\s|$)/g)].filter(x=>+x[1]>=1&&+x[1]<=+x[2]&&+x[2]>1&&+x[2]<=48),pm=pms[pms.length-1];
-      if(pm){parc=pm[1]+'/'+pm[2];desc=(desc.slice(0,pm.index)+' '+desc.slice(pm.index+pm[0].length)).replace(/\s+/g,' ').trim()}
+      const pms=[...desc.matchAll(/(\d{1,2})\s?\/\s?(\d{1,2})(?=\s|$)/g)].filter(x=>+x[1]>=1&&+x[1]<=+x[2]&&+x[2]>1&&+x[2]<=48),pm=pms[pms.length-1];
+      if(pm){parc=pad(+pm[1])+'/'+pad(+pm[2]);desc=(desc.slice(0,pm.index)+' '+desc.slice(pm.index+pm[0].length)).replace(/\s+/g,' ').replace(/[\s-]*parc(ela)?\.?\s*$/i,'').trim()}
       if(desc&&isFinite(v.val))out.push({id:uid(),dm:dmDe(dt),desc:desc.slice(0,80),parc,v:v.neg?-v.val:v.val,cat:catDe(desc),inc:!SKIP.test(desc)});
       const nx=ln.slice(v.end).match(DN);if(!nx)break;p=v.end+nx[0].length;dt=nx[1];
     }
@@ -515,10 +515,10 @@ function parseLinhas(lines){
 function metaFat(txt){
   const vm=txt.match(/vencimento[\s\S]{0,120}?(\d{2})\/(\d{2})\/(\d{4})/i)||txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
   const V='(\\d{1,3}(?:\\.\\d{3})*,\\d{2})';let tm=null;
-  for(const r of ['total da fatura em real\\s*(?:R\\$\\s?)?'+V,'\\(=\\)\\s*total[.\\s]*R\\$\\s?'+V,'total da fatura[^0-9]{0,40}'+V,'total a pagar[^0-9]{0,30}'+V,'valor da fatura[^0-9]{0,30}'+V]){tm=txt.match(new RegExp(r,'i'));if(tm)break}
+  for(const r of ['total da fatura em real\\s*(?:R\\$\\s?)?'+V,'\\(=\\)\\s*total[.\\s]*R\\$\\s?'+V,'valor total devido[^0-9]{0,20}'+V,'total da fatura(?! anterior)[^0-9]{0,40}'+V,'pagamento total[^0-9]{0,20}'+V,'total a pagar[^0-9]{0,30}'+V,'valor da fatura[^0-9]{0,30}'+V]){tm=txt.match(new RegExp(r,'i'));if(tm)break}
   return{mes:vm?vm[3]+'-'+vm[2]:null,venc:vm?vm[3]+'-'+vm[2]+'-'+vm[1]:null,totalPdf:tm?brl(tm[1]):null};
 }
-const BANCOS=['Nubank','Itaú','Itau','Bradesco','Santander','Inter','C6','Caixa','Banco do Brasil','XP','Mercado Pago','PicPay','BTG','Porto','Sicredi','Sicoob','Neon','Will','Ourocard','Credicard','Next'];
+const BANCOS=['Rico','Nubank','Itaú','Itau','Bradesco','Santander','Inter','C6','Caixa','Banco do Brasil','XP','Mercado Pago','PicPay','BTG','Porto','Sicredi','Sicoob','Neon','Will','Ourocard','Credicard','Next'];
 function montar(nome,lines){
   const txt=lines.join('\n'),itensF=parseLinhas(lines);
   const{mes,venc,totalPdf}=metaFat(txt);
