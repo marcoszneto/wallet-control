@@ -46,6 +46,12 @@ create table if not exists public.perfis (
   atualizado timestamptz not null default now()
 );
 
+-- Foto grande (até 512×512) para o painel do perfil e o cartão do login.
+alter table public.perfis add column if not exists foto_grande text;
+alter table public.perfis drop constraint if exists perfis_foto_grande_check;
+alter table public.perfis add constraint perfis_foto_grande_check
+  check (foto_grande is null or (char_length(foto_grande) < 300000 and foto_grande ~ '^data:image/(png|jpeg|webp);base64,'));
+
 alter table public.perfis enable row level security;
 
 drop policy if exists "perfis: ler o proprio"    on public.perfis;
@@ -65,7 +71,7 @@ create policy "perfis: alterar o proprio" on public.perfis
 revoke all on public.perfis from anon;
 revoke update on public.perfis from authenticated;
 grant select, insert on public.perfis to authenticated;
-grant update (nome, avatar, atualizado) on public.perfis to authenticated;
+grant update (nome, avatar, foto_grande, atualizado) on public.perfis to authenticated;
 
 -- Cria o perfil automaticamente quando uma conta nova é criada,
 -- com o nome de usuário escolhido no cadastro.

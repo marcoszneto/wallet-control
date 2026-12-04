@@ -169,6 +169,19 @@ tr.click{cursor:pointer}
 .av{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));color:#fff;font-family:Onest,system-ui,sans-serif;font-weight:600}
 .cfgseg{margin-bottom:18px}
 .pform{display:grid;gap:14px;max-width:520px}
+.pgrid{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.pgrid>.pcol{min-width:0}
+.pside{display:grid;gap:18px;position:sticky;top:20px}
+.fotog{width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:0;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));display:grid;place-items:center;color:#fff;font:600 clamp(48px,8vw,96px)/1 Onest,system-ui,sans-serif;box-shadow:0 18px 40px -24px rgba(10,12,30,.6)}
+.fotog img{width:100%;height:100%;object-fit:cover;display:block}
+.pstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:0}
+.pstat{background:var(--card2);border-radius:16px;padding:12px 14px;display:grid;gap:4px;min-width:0}
+.pstat dt{font-size:12.5px;color:var(--mut)}
+.pstat dd{margin:0;font:600 18px/1.25 'Brygada 1918',Georgia,serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pstat dd small{display:block;font:400 12.5px/1.3 Onest,system-ui,sans-serif;color:var(--mut);margin-top:2px}
+.pstat.in dd{color:var(--pos,#1f9d6b)}.pstat.out dd{color:var(--neg,#d2475b)}
+.pnota{font-size:12.5px;color:var(--mut);margin:-6px 0 0}
+@media (max-width:980px){.pgrid{grid-template-columns:1fr}.pside{position:static;order:-1;max-width:560px}}
 .cropm{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(10,12,24,.6);backdrop-filter:blur(4px)}
 .cropc{width:min(380px,calc(100vw - 24px));background:var(--bg);border-radius:26px;padding:clamp(14px,4vw,22px);display:grid;gap:14px;box-shadow:var(--shadow)}
 .cropc h2{font-size:26px;margin:0}.cropc .sub{margin:0}
@@ -372,7 +385,7 @@ function lembrarConta(pf){if(!pf||!USR.test(pf.usuario||''))return;const c={usua
 function esquecerConta(u){try{localStorage.setItem(RECK,JSON.stringify(recentes().filter(x=>x.usuario!==u)))}catch(e){}}
 let recI=0;
 const HDK='wc-foto-grande';
-function fotoGrande(u){try{const m=JSON.parse(localStorage.getItem(HDK)||'{}');return typeof m[u]==='string'&&fotoOk(m[u])?m[u]:null}catch(e){return null}}
+function fotoGrande(u){try{const m=JSON.parse(localStorage.getItem(HDK)||'{}');return typeof m[u]==='string'&&fotoGOk(m[u])?m[u]:null}catch(e){return null}}
 function guardaFotoGrande(u,d){try{const m=JSON.parse(localStorage.getItem(HDK)||'{}');if(d)m[u]=d;else delete m[u];localStorage.setItem(HDK,JSON.stringify(m))}catch(e){}}
 function recentesHTML(){const l=recentes();if(!l.length)return'';if(recI>=l.length)recI=0;const c=l[recI],g=c.avatar?(fotoGrande(c.usuario)||c.avatar):null;
   return`<button type="button" class="recx" title="Remover esta conta da lista" aria-label="Remover ${esc(c.usuario)} da lista">×</button>
@@ -441,7 +454,7 @@ async function init(){
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){userId=session&&session.user?session.user.id:userId;setTimeout(()=>telaAuth('nova'),0);return}
     const u=session&&session.user;
-    if(u){perfil.email=u.email||'';if(u.id!==userId){userId=u.id;setTimeout(carregar,0)}}
+    if(u){perfil.email=u.email||'';contaCriada=u.created_at||null;if(u.id!==userId){userId=u.id;setTimeout(carregar,0)}}
     else{userId=null;perfil={usuario:'',nome:'',avatar:null,email:''};vazio();render();telaAuth('entrar',ev==='SIGNED_OUT'?{ok:1,t:'Você saiu da conta.'}:authMsg)}
   });
 }
@@ -467,7 +480,7 @@ function render(){
   $('#mes').textContent=nomeMes(cur);
   const lk=([k,n])=>`<a href="#${k}"${tab()===k?' aria-current="page"':''}>${ico(k)}<span>${n}</span></a>`;
   $('#tabs').innerHTML=TABS.filter(t=>t[0]!=='config').map(lk).join('');$('#tabbar').innerHTML=TABS.map(lk).join('');pintaPerfil();
-  $('#titulo').textContent=TABS.find(t=>t[0]===tab())[1];
+  $('#titulo').textContent=tab()==='config'?(()=>{const pf=perfilAtual(),n=pf.nome||pf.usuario;return n?`Olá, ${n}`:'Olá!'})():TABS.find(t=>t[0]===tab())[1];
   if(!ready){$('#resumo').innerHTML='<div class="bal"><div class="lbl">Carregando seus dados…</div><div class="big">&nbsp;</div></div>';return}
   $('#ex').innerHTML=ofertaLocal?'<div class="note"><span>Encontramos lançamentos salvos neste navegador. Quer levá-los para a sua conta?</span><span class="rowb" style="margin:0"><button class="sm pri" data-act="importlocal">Levar para a conta</button><button class="sm" data-act="ignorarlocal">Agora não</button></span></div>':hasEx()?'<div class="note"><span>Você está vendo dados de exemplo para conhecer o app. Seu orçamento é mantido.</span><button class="sm" data-act="zerar">Começar do zero</button></div>':'';
   const emCfg=tab()==='config';$('#resumo').hidden=emCfg;document.querySelector('.top .nav').hidden=emCfg;
@@ -545,6 +558,7 @@ function vLanc(){
 /* ---------- perfil e configurações ---------- */
 const alvo=()=>(tab()==='config'&&$('#cfgBody'))||$('#view');
 const fotoOk=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<20000;
+const fotoGOk=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)&&s.length<300000;
 const iniciais=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 function avatarHTML(sz){const pf=perfilAtual();return fotoOk(pf.avatar)?`<img class="av" src="${pf.avatar}" width="${sz}" height="${sz}" alt="">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px" aria-hidden="true">${esc(iniciais(pf.nome||pf.usuario||pf.email))}</span>`}
 function pintaPerfil(){const pf=perfilAtual(),a=$('#avatar'),n=$('#pnome');if(userId)lembrarConta(pf);if(!a||!n)return;a.innerHTML=avatarHTML(40);n.textContent=pf.nome||pf.usuario||'Seu perfil';const w=$('#who');if(w)w.textContent=pf.usuario?'@'+pf.usuario:(pf.email||'');const m=$('#avm');if(m)m.innerHTML=avatarHTML(32)}
@@ -555,7 +569,7 @@ function foto40(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
 /* Editor da foto, no estilo do Discord: a imagem aparece atrás de um círculo; a pessoa arrasta para posicionar
    e usa o zoom para escolher o enquadramento. O que está dentro do círculo é salvo em 40×40 px. */
-let fotoEditadaGrande=null;
+let fotoEditadaGrande=null;const FG=512;
 function editorFoto(file){return new Promise((ok,no)=>{
   if(!/^image\//.test(file.type)){no(new Error('tipo'));return}
   const url=URL.createObjectURL(file),im=new Image();
@@ -584,7 +598,7 @@ function editorFoto(file){return new Promise((ok,no)=>{
     st.addEventListener('keydown',e=>{const d={ArrowLeft:[6,0],ArrowRight:[-6,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(d){e.preventDefault();x+=d[0];y+=d[1];pinta()}if(e.key==='+'||e.key==='=')zoom(z+.1);if(e.key==='-')zoom(z-.1)});
     rg.addEventListener('input',()=>zoom(+rg.value));
     const fecha=v=>{document.removeEventListener('keydown',tecla);m.remove();URL.revokeObjectURL(url);ok(v)};
-    const aplica=()=>{const g=document.createElement('canvas');g.width=g.height=240;desenha(g.getContext('2d'),240);fotoEditadaGrande=g.toDataURL('image/jpeg',.86);const c=document.createElement('canvas');c.width=c.height=40;desenha(c.getContext('2d'),40);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.9);fecha(d)};
+    const aplica=()=>{const g=document.createElement('canvas');g.width=g.height=FG;desenha(g.getContext('2d'),FG);fotoEditadaGrande=g.toDataURL('image/jpeg',.85);if(fotoEditadaGrande.length>150000)fotoEditadaGrande=g.toDataURL('image/jpeg',.7);const c=document.createElement('canvas');c.width=c.height=40;desenha(c.getContext('2d'),40);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.9);fecha(d)};
     const tecla=e=>{if(e.key==='Escape')fecha(null);if(e.key==='Enter'&&e.target!==rg)aplica()};document.addEventListener('keydown',tecla);
     m.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)b.dataset.c==='ok'?aplica():fecha(null);else if(e.target===m)fecha(null)});
     pinta();st.focus();
@@ -595,29 +609,53 @@ function vConfig(){
   $('#view').innerHTML=`<div class="seg cfgseg" role="tablist" aria-label="Configurações">${CFG.map(([k,n])=>`<button class="sm" role="tab" data-act="cfgsub" data-k="${k}" aria-pressed="${cfgSub===k}" aria-selected="${cfgSub===k}">${n}</button>`).join('')}</div><div id="cfgBody"></div>`;
   ({perfil:vPerfil,categorias:vCat})[cfgSub]();
 }
-let perfil={usuario:'',nome:'',avatar:null,email:''};
+let perfil={usuario:'',nome:'',avatar:null,email:''},contaCriada=null;
 const perfilAtual=()=>perfil;
 const USR=/^[a-z0-9._]{3,20}$/;
+let semFotoGrande=false;
 async function carregarPerfil(email){
   perfil={usuario:'',nome:'',avatar:null,email:email||''};
-  const{data,error}=await sb.from('perfis').select('usuario,nome,avatar').maybeSingle();
+  let{data,error}=await sb.from('perfis').select('usuario,nome,avatar,foto_grande').maybeSingle();
+  if(error&&/foto_grande/i.test(error.message||'')){semFotoGrande=true;({data,error}=await sb.from('perfis').select('usuario,nome,avatar').maybeSingle())}
   if(error){perfil.semTabela=/perfis|relation|schema cache/i.test(error.message||'');return}
-  if(data){Object.assign(perfil,{usuario:data.usuario||'',nome:data.nome||'',avatar:fotoOk(data.avatar)?data.avatar:null});return}
+  if(data){Object.assign(perfil,{usuario:data.usuario||'',nome:data.nome||'',avatar:fotoOk(data.avatar)?data.avatar:null,fotoGrande:data.avatar&&fotoGOk(data.foto_grande)?data.foto_grande:null});if(perfil.fotoGrande)guardaFotoGrande(perfil.usuario,perfil.fotoGrande);return}
   // conta criada antes dos perfis: cria um a partir do e-mail
   let base=String(email||'usuario').split('@')[0].toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,16);if(base.length<3)base='usuario';
   for(let i=0;i<5;i++){const u=i?base+Math.floor(Math.random()*900+100):base;const r=await sb.from('perfis').insert({user_id:userId,usuario:u});if(!r.error){perfil.usuario=u;return}}
 }
+function statsConta(){const ate=hoje.slice(0,7);let ent=0,sai=0,inv=0,n=0,fut=0;const meses=new Set(),porCat={};
+  for(const[ym,l]of Object.entries(S.meses)){if(!Array.isArray(l))continue;for(const i of l){if(i.sobra)continue;const v=Number(i.v)||0;
+    if(ym>ate){if(i.tipo==='Despesa')fut+=v;continue}
+    n++;meses.add(ym);if(i.tipo==='Receita')ent+=v;else if(i.tipo==='Despesa'){sai+=v;const c=resolveCat?resolveCat(i.cat):i.cat;porCat[c]=(porCat[c]||0)+v}else if(i.tipo==='Investimento')inv+=v}}
+  const top=Object.entries(porCat).sort((a,b)=>b[1]-a[1])[0];const prim=[...meses].sort()[0];
+  return{ent,sai,inv,saldo:ent-sai-inv,n,meses:meses.size,fut,top,prim,fat:Object.keys(S.faturas||{}).length,metas:(S.metas||[]).length}}
+const dataBR=d=>{const x=new Date(d);return isNaN(x)?'—':x.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})};
+function painelPerfil(pf,grande,criada){const st=statsConta();
+  const it=(t,v,cls='',sm='')=>`<div class="pstat ${cls}"><dt>${t}</dt><dd>${v}${sm?`<small>${sm}</small>`:''}</dd></div>`;
+  return`<aside class="pside" aria-label="Resumo da conta"><div class="fotog">${grande?`<img src="${grande}" alt="Foto de perfil">`:esc(iniciais(pf.nome||pf.usuario||pf.email))}</div>
+  <dl class="pstats">
+  ${criada?it('Conta criada em',dataBR(criada)):it('Usando desde',st.prim?nomeMes(st.prim):'—')}
+  ${it('Total que já entrou',R(st.ent),'in')}
+  ${it('Total que já saiu',R(st.sai),'out')}
+  ${it('Investido',R(st.inv))}
+  ${it('Saldo acumulado',R(st.saldo),st.saldo<0?'out':'')}
+  ${it('Lançamentos',st.n.toLocaleString('pt-BR'),'',st.meses?`em ${st.meses} ${st.meses>1?'meses':'mês'}`:'')}
+  ${it('Faturas importadas',st.fat.toLocaleString('pt-BR'))}
+  ${it('Maior gasto',st.top?esc(st.top[0]):'—','',st.top?R(st.top[1]):'')}
+  ${it('Parcelas já previstas',R(st.fut),'','nos próximos meses')}
+  ${it('Metas',st.metas.toLocaleString('pt-BR'))}
+  </dl><p class="pnota">Valores até ${esc(MESL[+hoje.slice(5,7)-1])} de ${hoje.slice(0,4)}, sem contar as sobras que passam de um mês para o outro.</p></aside>`}
 function vPerfil(){
   const pf=perfil;
-  alvo().innerHTML=`<h2>Perfil</h2>${pf.semTabela?'<div class="note"><span>Para usar o perfil, rode de novo o arquivo supabase.sql no SQL Editor do Supabase.</span></div>':''}
-  <form class="pform" id="fperfil"><div class="avrow">${avatarHTML(40)}<div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">Depois de escolher, você ajusta a posição e o zoom. A foto é salva em 40×40 px.</span></div>
+  alvo().innerHTML=`<div class="pgrid"><div class="pcol"><h2>Perfil</h2>${pf.semTabela?'<div class="note"><span>Para usar o perfil, rode de novo o arquivo supabase.sql no SQL Editor do Supabase.</span></div>':''}
+  <form class="pform" id="fperfil"><div class="avrow"><div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">Depois de escolher, você ajusta a posição e o zoom. Ela aparece em 40×40 no menu e grande aqui ao lado.</span></div>
   <label>Nome de exibição<input id="pnm" maxlength="40" value="${esc(pf.nome)}" placeholder="Como você quer ser chamado"></label>
   <label>Nome de usuário<input id="pus" value="${esc(pf.usuario?'@'+pf.usuario:'')}" disabled><span class="sub">O nome de usuário é fixo e não pode ser alterado. Ele também serve para entrar no app.</span></label>
   <label>E-mail<input value="${esc(pf.email)}" disabled></label>
   <div><button class="pri">Salvar perfil</button></div></form>
   <h2 style="margin-top:30px">Alterar senha</h2>
-  <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form>`;
-  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;if(fotoEditadaGrande)guardaFotoGrande(perfil.usuario,fotoEditadaGrande);render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
+  <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form></div>${painelPerfil(pf,pf.fotoGrande||(pf.avatar?fotoGrande(pf.usuario):null)||pf.avatar,contaCriada)}</div>`;
+  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const g=fotoEditadaGrande,up={avatar:d,atualizado:new Date().toISOString()};if(!semFotoGrande&&g)up.foto_grande=g;let{error}=await sb.from('perfis').update(up).eq('user_id',userId);if(error&&/foto_grande/i.test(error.message||'')){semFotoGrande=true;delete up.foto_grande;({error}=await sb.from('perfis').update(up).eq('user_id',userId))}if(error)throw error;perfil.avatar=d;perfil.fotoGrande=semFotoGrande?null:g;if(fotoEditadaGrande)guardaFotoGrande(perfil.usuario,fotoEditadaGrande);render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
   $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40);
     const{error}=await sb.from('perfis').update({nome:nm||null,atualizado:new Date().toISOString()}).eq('user_id',userId);
     if(error){toast(errAuth(error));return}
@@ -1024,7 +1062,7 @@ document.addEventListener('click',ev=>{
   if(a==='ignorarlocal'){ofertaLocal=false;try{localStorage.setItem('wc-migrado-'+userId,'1')}catch(e){}render();return}
   if(a==='cfg'){cfgSub='perfil';if(location.hash==='#perfil')render();else location.hash='perfil';return}
   if(a==='cfgsub'){cfgSub=b.dataset.k;catEdit=null;catDel=null;if(location.hash==='#'+cfgSub)vConfig();else location.hash=cfgSub;return}
-  if(a==='semfoto'){sb.from('perfis').update({avatar:null}).eq('user_id',userId).then(({error})=>{if(error){toast(errAuth(error));return}perfil.avatar=null;guardaFotoGrande(perfil.usuario,null);render();toast('Foto removida.')});return}
+  if(a==='semfoto'){perfil.fotoGrande=null;sb.from('perfis').update(semFotoGrande?{avatar:null}:{avatar:null,foto_grande:null}).eq('user_id',userId).then(({error})=>{if(error){toast(errAuth(error));return}perfil.avatar=null;guardaFotoGrande(perfil.usuario,null);render();toast('Foto removida.')});return}
   if(a==='catedit'){catEdit=b.dataset.c;catDel=null;vCat();return}
   if(a==='cateditno'){catEdit=null;vCat();return}
   if(a==='catdel'){catDel=b.dataset.c;catEdit=null;vCat();return}
