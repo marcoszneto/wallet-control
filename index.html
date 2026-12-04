@@ -571,17 +571,16 @@ function vPerfil(){
   alvo().innerHTML=`<h2>Perfil</h2>${pf.semTabela?'<div class="note"><span>Para usar o perfil, rode de novo o arquivo supabase.sql no SQL Editor do Supabase.</span></div>':''}
   <form class="pform" id="fperfil"><div class="avrow">${avatarHTML(40)}<div class="rowb" style="margin:0"><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Trocar foto<input type="file" id="pfoto" accept="image/png,image/jpeg,image/webp" hidden></label>${pf.avatar?'<button type="button" class="sm" data-act="semfoto">Remover foto</button>':''}</div><span class="sub">Depois de escolher, você ajusta a posição e o zoom. A foto é salva em 40×40 px.</span></div>
   <label>Nome de exibição<input id="pnm" maxlength="40" value="${esc(pf.nome)}" placeholder="Como você quer ser chamado"></label>
-  <label>Nome de usuário<input id="pus" maxlength="20" value="${esc(pf.usuario)}" autocomplete="username" pattern="[a-z0-9._]{3,20}" required><span class="sub">De 3 a 20 caracteres: letras minúsculas, números, ponto e sublinhado. Também serve para entrar no app.</span></label>
+  <label>Nome de usuário<input id="pus" value="${esc(pf.usuario?'@'+pf.usuario:'')}" disabled><span class="sub">O nome de usuário é fixo e não pode ser alterado. Ele também serve para entrar no app.</span></label>
   <label>E-mail<input value="${esc(pf.email)}" disabled></label>
   <div><button class="pri">Salvar perfil</button></div></form>
   <h2 style="margin-top:30px">Alterar senha</h2>
   <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form>`;
   $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
-  $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40),us=$('#pus').value.trim().toLowerCase();
-    if(!USR.test(us)){toast('Nome de usuário: 3 a 20 caracteres, só letras minúsculas, números, ponto e sublinhado.');$('#pus').focus();return}
-    const{error}=await sb.from('perfis').update({nome:nm||null,usuario:us,atualizado:new Date().toISOString()}).eq('user_id',userId);
-    if(error){toast(/duplicate|unique/i.test(error.message)?'Esse nome de usuário já está em uso.':errAuth(error));return}
-    perfil.nome=nm;perfil.usuario=us;render();toast('Perfil salvo.')};
+  $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40);
+    const{error}=await sb.from('perfis').update({nome:nm||null,atualizado:new Date().toISOString()}).eq('user_id',userId);
+    if(error){toast(errAuth(error));return}
+    perfil.nome=nm;render();toast('Nome de exibição salvo.')};
   $('#fsenha').onsubmit=async ev=>{ev.preventDefault();const at=$('#sat').value,nv=$('#snv').value;if(nv!==$('#snv2').value){toast('As duas senhas novas não são iguais.');return}
     const bt=ev.target.querySelector('button.pri');bt.disabled=true;
     try{const c=await sb.auth.signInWithPassword({email:perfil.email,password:at});if(c.error){toast('A senha atual está incorreta.');return}

@@ -59,8 +59,13 @@ create policy "perfis: criar o proprio" on public.perfis
 create policy "perfis: alterar o proprio" on public.perfis
   for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+-- O nome de usuário é fixo: a conta só pode alterar o nome de exibição e a foto.
+-- (Quem administra o projeto ainda pode trocar um nome de usuário pelo
+--  Table Editor ou pelo SQL Editor do Supabase, se for realmente necessário.)
 revoke all on public.perfis from anon;
-grant select, insert, update on public.perfis to authenticated;
+revoke update on public.perfis from authenticated;
+grant select, insert on public.perfis to authenticated;
+grant update (nome, avatar, atualizado) on public.perfis to authenticated;
 
 -- Cria o perfil automaticamente quando uma conta nova é criada,
 -- com o nome de usuário escolhido no cadastro.

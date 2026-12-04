@@ -13,7 +13,7 @@ Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`ind
 - **Sobra do mês:** o saldo de cada mês encerrado passa sozinho para o mês seguinte.
 - **Ano:** o ano inteiro mês a mês.
 - **Configurações** (pelo seu perfil, no canto do menu):
-  - **Perfil:** foto (você arrasta e dá zoom para escolher o enquadramento; é salva em 40×40 px), nome de exibição, nome de usuário e troca de senha;
+  - **Perfil:** foto (você arrasta e dá zoom para escolher o enquadramento; é salva em 40×40 px), nome de exibição e troca de senha. O nome de usuário é escolhido no cadastro e fica fixo (só quem administra o Supabase pode alterá-lo);
   - **Metas:** quanto guardar por mês para cada objetivo;
   - **Categorias:** crie, renomeie, troque a cor ou exclua qualquer categoria, inclusive as padrão. Cada uma pode ter as próprias subcategorias (por exemplo, Alimentação › Mercado, Restaurante). As subcategorias aparecem para escolher nos lançamentos.
 - **Relatório em PDF** de faturas e despesas, com filtro de período e de cartão, e a escolha de quais seções incluir.
