@@ -12,7 +12,7 @@ Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`ind
   - O app lembra a categoria de cada estabelecimento para as próximas faturas.
 - **Sobra do mês:** o saldo de cada mês encerrado passa sozinho para o mês seguinte.
 - **Orçamento** por categoria, **Metas** com quanto guardar por mês, e a visão do **Ano**.
-- **Categorias:** as categorias padrão e as que você criar, cada uma com as próprias subcategorias (por exemplo, Alimentação › Mercado, Restaurante). As subcategorias aparecem para escolher nos lançamentos.
+- **Categorias:** crie, renomeie, troque a cor ou exclua qualquer categoria, inclusive as padrão. Cada uma pode ter as próprias subcategorias (por exemplo, Alimentação › Mercado, Restaurante). As subcategorias aparecem para escolher nos lançamentos.
 - **Relatório em PDF** de faturas e despesas, com filtro de período e de cartão, e a escolha de quais seções incluir.
 
 ## Como usar

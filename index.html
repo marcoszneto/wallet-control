@@ -170,6 +170,7 @@ tr.click{cursor:pointer}
 .chipsub{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 12px;border-radius:999px;background:var(--soft);font-size:13.5px}
 .chipsub button{min-height:30px;min-width:30px;padding:0;border:0;background:transparent;color:var(--mut);font-size:17px;line-height:1}
 .chipsub button:hover{color:var(--red);background:transparent}
+.catedit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}.catedit .cn2{flex:1;min-width:180px;max-width:320px;min-height:40px}.catedit input[type=color]{width:48px;min-height:40px;padding:4px;border-radius:12px;cursor:pointer}
 .subadd{display:flex;gap:6px}.subadd input{min-height:36px;width:190px;font-size:14px}
 /* contas */
 .auth{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;overflow:auto;background:linear-gradient(175deg,var(--sky) 0%,light-dark(#dfe3fa,#191a35) 45%,var(--dusk) 100%)}
@@ -237,16 +238,24 @@ const SEM='Sem categoria';
 const CORES={'Moradia':'#e8710a','Alimentação':'#d4a000','Transporte':'#1a73e8','Saúde':'#d93025','Educação':'#8e44ad','Lazer':'#d81b84','Assinaturas':'#0b9c8f','Compras':'#f06292','Cartão de crédito':'#455a64','Sobra do mês anterior':'#00a86b','Sem categoria':'#9aa0a6','Salário':'#00a86b','Renda extra':'#7cb342','Outras receitas':'#558b2f','Reserva de emergência':'#00897b','Investimentos':'#3949ab'};
 const EXTRA=['#6d4c41','#00acc1','#9e9d24','#5e35b1','#ad1457','#2e7d32','#0277bd','#827717','#c2185b','#4e342e','#00695c','#6a1b9a'];
 /* Categorias criadas por você recebem cores em sequência, sem repetir as das categorias fixas. */
-const corCat=c=>{if(CORES[c])return CORES[c];const all=S.cats?[...(S.cats.Despesa||[]),...(S.cats.Receita||[]),...(S.cats.Investimento||[])]:[];const i=all.indexOf(c);return EXTRA[(i>=0?i:[...String(c)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7))%EXTRA.length]};
+const corCat=c=>{if(S.cores&&S.cores[c])return S.cores[c];if(CORES[c])return CORES[c];const all=[...baseCats('Despesa'),...baseCats('Receita'),...baseCats('Investimento')].filter(x=>!CORES[x]);const i=all.indexOf(c);return EXTRA[(i>=0?i:[...String(c)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7))%EXTRA.length]};
 const pillCat=c=>`<span class="pill cat" style="--c:${corCat(c)}">${esc(c)}</span>`;
-const catsDe=t=>{const l=[...CATS[t],...((S.cats&&Array.isArray(S.cats[t]))?S.cats[t]:[])];if(t==='Despesa')l.push(SEM);return[...new Set(l)]};
+/* Categorias: enquanto nada foi editado, valem as padrão (CATS) mais as criadas (S.cats).
+   Na primeira edição a lista inteira passa a ficar salva em S.lista, e aí qualquer categoria pode ser renomeada, recolorida ou excluída.
+   S.renomes guarda nome antigo → nome novo (ou "Sem categoria" se excluída), para a categorização automática seguir as mudanças. */
+const baseCats=t=>S.lista&&Array.isArray(S.lista[t])?S.lista[t]:[...CATS[t],...((S.cats&&Array.isArray(S.cats[t]))?S.cats[t]:[])];
+const catsDe=t=>{const l=[...baseCats(t)];if(t==='Despesa')l.push(SEM);return[...new Set(l)]};
+function listaEditavel(){if(!S.lista)S.lista={Despesa:[...baseCats('Despesa')],Receita:[...baseCats('Receita')],Investimento:[...baseCats('Investimento')]};return S.lista}
+const resolveCat=c=>{let n=0;while(S.renomes&&S.renomes[c]&&S.renomes[c]!==c&&n++<8)c=S.renomes[c];return c};
+const catCartao=()=>{const c=resolveCat(S.catCartao||'Cartão de crédito');return catsDe('Despesa').includes(c)?c:SEM};
+const catDoTipo=(t,c)=>{c=resolveCat(c);const l=catsDe(t);return l.includes(c)?c:(t==='Despesa'?SEM:(l[0]||SEM))};
 const catOpts=(t,sel)=>{const l=catsDe(t);if(sel&&!l.includes(sel))l.push(sel);return l.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')+'<option value="__nova">+ Nova categoria…</option>'};
 const subsDe=c=>(S.subs&&Array.isArray(S.subs[c]))?S.subs[c]:[];
 const subOpts=(c,sel)=>{const l=[...subsDe(c)];if(sel&&!l.includes(sel))l.push(sel);return'<option value="">Nenhuma</option>'+l.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')+(c&&c!=='__nova'?'<option value="__nsub">+ Nova subcategoria…</option>':'')};
 function addSub(c,nome){nome=String(nome).trim().slice(0,30);if(!c||!nome||nome==='__nsub')return'';S.subs=S.subs||{};const l=S.subs[c]=S.subs[c]||[];const ja=l.find(x=>x.toLowerCase()===nome.toLowerCase());if(ja)return ja;l.push(nome);return nome}
 const usoCat=c=>{let n=0;for(const a of Object.values(S.meses))if(Array.isArray(a))for(const i of a)if(i.cat===c&&!i.prev&&!i.sobra)n++;for(const f of Object.values(S.faturas))for(const i of f.itens||[])if(i.cat===c)n++;return n};
 const catLabel=i=>pillCat(i.cat)+(i.sub?`<span class="subc">${esc(i.sub)}</span>`:'');
-function addCat(t,nome){nome=String(nome).trim().slice(0,30);if(!nome||nome==='__nova')return'';if(!catsDe(t).includes(nome)){S.cats=S.cats||{};(S.cats[t]=S.cats[t]||[]).push(nome)}return nome}
+function addCat(t,nome){nome=String(nome).trim().slice(0,30);if(!nome||nome==='__nova')return'';if(!catsDe(t).includes(nome)){const L=listaEditavel();(L[t]=L[t]||[]).push(nome);if(S.renomes&&S.renomes[nome])delete S.renomes[nome]}return nome}
 const PAG=['Pix','Débito','Crédito','Dinheiro','Boleto'];
 const TIPOS=['Despesa','Receita','Investimento'];
 const pad=n=>String(n).padStart(2,'0');
@@ -256,7 +265,7 @@ const shift=(ym,n)=>{let[y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y-
 const nomeMes=ym=>{const n=MESL[+ym.slice(5)-1];return n[0].toUpperCase()+n.slice(1)+' de '+ym.slice(0,4)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=s=>{s=String(s??'').replace(/\s|R\$/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?Math.round(v*100)/100:NaN};
-let cur=hoje.slice(0,7),S={meses:{},orc:{},metas:[],faturas:{},cats:{},regras:{},subs:{}},ready=false,sampleFn=null,fatSel=null,fatModo='itens',fatBusca='',fatMsg='',pwQ=[],pwErr=false,ctl=null,claudeBusy=null,col=null,editing=null,tipoF='Despesa',busca='',undo=null;
+let cur=hoje.slice(0,7),S={meses:{},orc:{},metas:[],faturas:{},cats:{},regras:{},subs:{},lista:null,cores:{},renomes:{},catCartao:null},ready=false,sampleFn=null,fatSel=null,fatModo='itens',fatBusca='',fatMsg='',pwQ=[],pwErr=false,ctl=null,claudeBusy=null,col=null,editing=null,tipoF='Despesa',busca='',undo=null;
 const itens=ym=>Array.isArray(S.meses[ym])?S.meses[ym]:[];
 const tot=(ym,semSobra)=>{const t={Receita:0,Despesa:0,Investimento:0};for(const i of itens(ym))if(t[i.tipo]!=null&&!(semSobra&&i.sobra))t[i.tipo]+=Number(i.v)||0;t.saldo=t.Receita-t.Despesa-t.Investimento;return t};
 const gasto=(ym,cat)=>itens(ym).filter(i=>i.tipo==='Despesa'&&i.cat===cat).reduce((a,i)=>a+(Number(i.v)||0),0);
@@ -288,7 +297,7 @@ function save(...keys){if(!syncing&&keys.some(k=>String(k).startsWith('m-'))){sy
 async function setRetry(ref,b){try{await ref.set(b)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*900));return ref.set(b)}throw e}}
 async function flush(k){
   if(busy.has(k))return;busy.add(k);status('salvando');
-  try{while(pend.has(k)){pend.delete(k);const b=k==='config'?{orc:S.orc,metas:S.metas,cats:S.cats||{},regras:S.regras||{},subs:S.subs||{}}:k.startsWith('f-')?(S.faturas[k.slice(2)]||null):{itens:itens(k.slice(2))};if(b===null)await col.doc(k).delete();else await setRetry(col.doc(k),JSON.parse(JSON.stringify(b)))}if(!busy.size||busy.size===1)status('ok')}
+  try{while(pend.has(k)){pend.delete(k);const b=k==='config'?{orc:S.orc,metas:S.metas,cats:S.cats||{},regras:S.regras||{},subs:S.subs||{},lista:S.lista||null,cores:S.cores||{},renomes:S.renomes||{},catCartao:S.catCartao||null}:k.startsWith('f-')?(S.faturas[k.slice(2)]||null):{itens:itens(k.slice(2))};if(b===null)await col.doc(k).delete();else await setRetry(col.doc(k),JSON.parse(JSON.stringify(b)))}if(!busy.size||busy.size===1)status('ok')}
   catch(e){if(e&&e.code==='invalid_argument'&&col){col=null;pend.clear();lsSave();status('local');toast('Não foi possível salvar na sua conta aqui. Seus dados passam a ficar salvos neste navegador.')}else status('erro',e)}finally{busy.delete(k)}
 }
 const mk=ym=>'m-'+ym;
@@ -298,7 +307,7 @@ function start(){ready=true;
    for(const f of Object.values(S.faturas))if((f.itens||[]).some(i=>i.cat==='Outros')){for(const i of f.itens)if(i.cat==='Outros')i.cat=SEM;km.add('f-'+f.id)}
    if(S.orc&&'Outros'in S.orc){delete S.orc.Outros;km.add('config')}if(km.size)save(...km)}
   const pend0=Object.keys(S.faturas).filter(id=>!S.faturas[id].lanc||S.faturas[id].lanc.modo!=='total');for(const id of pend0)commitFat(id);const kp=new Set();syncParcelas(kp);syncSobras(kp);if(kp.size){syncing=true;try{save(...kp)}finally{syncing=false}}render()}
-const fromLocal=l=>{if(l)S={meses:l.meses||{},orc:l.orc||{},metas:Array.isArray(l.metas)?l.metas:[],faturas:l.faturas&&typeof l.faturas==='object'?l.faturas:{},cats:l.cats&&typeof l.cats==='object'?l.cats:{},regras:l.regras&&typeof l.regras==='object'?l.regras:{},subs:l.subs&&typeof l.subs==='object'?l.subs:{}}};
+const fromLocal=l=>{if(l)S={meses:l.meses||{},orc:l.orc||{},metas:Array.isArray(l.metas)?l.metas:[],faturas:l.faturas&&typeof l.faturas==='object'?l.faturas:{},cats:l.cats&&typeof l.cats==='object'?l.cats:{},regras:l.regras&&typeof l.regras==='object'?l.regras:{},subs:l.subs&&typeof l.subs==='object'?l.subs:{},lista:l.lista&&typeof l.lista==='object'?l.lista:null,cores:l.cores&&typeof l.cores==='object'?l.cores:{},renomes:l.renomes&&typeof l.renomes==='object'?l.renomes:{},catCartao:typeof l.catCartao==='string'?l.catCartao:null}};
 /* ---------- contas e banco de dados (Supabase) ----------
    Para usar o seu próprio projeto do Supabase, troque as duas linhas abaixo
    (Project Settings → API Keys → Publishable key) e rode o arquivo supabase.sql no SQL Editor. */
@@ -340,7 +349,7 @@ function telaAuth(modo,msg){
     }catch(e){telaAuth(authModo,{t:errAuth(e)})}
     finally{if(document.body.contains(bt)){bt.disabled=false;bt.textContent=txt}}};
 }
-function vazio(){S={meses:{},orc:{},metas:[],faturas:{},cats:{},regras:{},subs:{}};pend.clear();ready=false;ofertaLocal=false}
+function vazio(){S={meses:{},orc:{},metas:[],faturas:{},cats:{},regras:{},subs:{},lista:null,cores:{},renomes:{},catCartao:null};pend.clear();ready=false;ofertaLocal=false}
 const temDados=l=>l&&((l.metas&&l.metas.length)||(l.faturas&&Object.keys(l.faturas).length)||(l.meses&&Object.values(l.meses).some(a=>Array.isArray(a)&&a.length)));
 async function carregar(){
   telaAuth('carregando');
@@ -348,7 +357,7 @@ async function carregar(){
   if(error){telaAuth('erro',{t:/docs|relation|schema cache/i.test(error.message||'')?'O banco de dados ainda não foi criado. Rode o arquivo supabase.sql no SQL Editor do Supabase.':errAuth(error)});return}
   vazio();
   for(const r of data||[]){const k=r.key,b=r.body||{};
-    if(k==='config'){S.orc=b.orc&&typeof b.orc==='object'?b.orc:{};S.metas=Array.isArray(b.metas)?b.metas:[];S.cats=b.cats&&typeof b.cats==='object'?b.cats:{};S.regras=b.regras&&typeof b.regras==='object'?b.regras:{};S.subs=b.subs&&typeof b.subs==='object'?JSON.parse(JSON.stringify(b.subs)):{}}
+    if(k==='config'){S.orc=b.orc&&typeof b.orc==='object'?b.orc:{};S.metas=Array.isArray(b.metas)?b.metas:[];S.cats=b.cats&&typeof b.cats==='object'?b.cats:{};S.regras=b.regras&&typeof b.regras==='object'?b.regras:{};S.subs=b.subs&&typeof b.subs==='object'?JSON.parse(JSON.stringify(b.subs)):{};S.lista=b.lista&&typeof b.lista==='object'?JSON.parse(JSON.stringify(b.lista)):null;S.cores=b.cores&&typeof b.cores==='object'?{...b.cores}:{};S.renomes=b.renomes&&typeof b.renomes==='object'?{...b.renomes}:{};S.catCartao=typeof b.catCartao==='string'?b.catCartao:null}
     else if(k.startsWith('m-'))S.meses[k.slice(2)]=Array.isArray(b.itens)?b.itens:[];
     else if(k.startsWith('f-'))S.faturas[k.slice(2)]=b}
   let migrado=false;try{migrado=localStorage.getItem('wc-migrado-'+userId)==='1'}catch(e){}
@@ -468,19 +477,42 @@ function vLanc(){
 }
 /* ---------- categorias e subcategorias ---------- */
 let catDel=null;
+let catEdit=null;
 function vCat(){
-  const grupo=(t,titulo)=>{const fixas=CATS[t],l=catsDe(t).filter(c=>c!==SEM);
-    return`<section class="cg"><h3>${titulo}</h3>${l.map(c=>{const pd=fixas.includes(c),n=usoCat(c),subs=subsDe(c),dest=t==='Despesa'?SEM:fixas[fixas.length-1];
-      return`<div class="crow2"><div class="ch"><span>${pillCat(c)}</span><span class="sub">${pd?'Padrão':'Criada por você'} · ${n} ${n===1?'uso':'usos'}</span>${pd?'':catDel===c?`<span class="rowb" style="margin:0"><button class="sm pri" data-act="catdelok" data-c="${esc(c)}" data-t="${t}">Confirmar exclusão</button><button class="sm" data-act="catdelno">Cancelar</button></span>`:`<button class="sm" data-act="catdel" data-c="${esc(c)}">Excluir</button>`}</div>
-      ${catDel===c?`<p class="sub" style="margin:0">${n?`Os ${n} lançamentos e compras desta categoria passam para "${esc(dest)}".`:'Ela não é usada em nenhum lançamento.'}</p>`:''}
+  const grupo=(t,titulo)=>{const l=catsDe(t).filter(c=>c!==SEM);
+    return`<section class="cg"><h3>${titulo}</h3>${l.length?'':'<p class="sub">Nenhuma categoria. Crie uma no formulário acima.</p>'}${l.map(c=>{const pd=CATS[t].includes(c),n=usoCat(c),subs=subsDe(c),cart=c===catCartao();
+      const info=`${pd?'Padrão':'Criada por você'} · ${n} ${n===1?'uso':'usos'}${cart?' · recebe o total das faturas do cartão':''}`;
+      const cab=catEdit===c?`<form class="catedit" data-c="${esc(c)}" data-t="${t}"><input class="cn2" maxlength="30" value="${esc(c)}" aria-label="Nome da categoria"><input type="color" class="cc2" value="${corCat(c)}" aria-label="Cor da categoria"><button class="sm pri">Salvar</button><button type="button" class="sm" data-act="cateditno">Cancelar</button></form>`
+        :`<span>${pillCat(c)}</span><span class="sub">${esc(info)}</span>${catDel===c?`<span class="rowb" style="margin:0"><button class="sm pri" data-act="catdelok" data-c="${esc(c)}" data-t="${t}">Confirmar exclusão</button><button class="sm" data-act="catdelno">Cancelar</button></span>`:`<span class="rowb" style="margin:0"><button class="sm" data-act="catedit" data-c="${esc(c)}">Editar</button><button class="sm" data-act="catdel" data-c="${esc(c)}">Excluir</button></span>`}`;
+      return`<div class="crow2"><div class="ch">${cab}</div>
+      ${catDel===c?`<p class="sub" style="margin:0">${n?`Os ${n} lançamentos e compras desta categoria passam para "${SEM}".`:'Ela não é usada em nenhum lançamento.'}${cart?' O total das faturas do cartão também passa para "'+SEM+'".':''}</p>`:''}
       <div class="subs">${subs.map(s=>`<span class="chipsub">${esc(s)}<button type="button" aria-label="Remover a subcategoria ${esc(s)}" data-act="subdel" data-c="${esc(c)}" data-s="${esc(s)}">×</button></span>`).join('')}<form class="subadd" data-c="${esc(c)}"><input maxlength="30" placeholder="Nova subcategoria" aria-label="Nova subcategoria de ${esc(c)}"><button class="sm">Adicionar</button></form></div></div>`}).join('')}</section>`};
-  $('#view').innerHTML=`<h2>Categorias</h2><p class="sub" style="margin:-4px 0 16px">As categorias padrão ficam sempre disponíveis. Em cada categoria você pode criar subcategorias, que aparecem para escolher nos lançamentos.</p>
+  $('#view').innerHTML=`<h2>Categorias</h2><p class="sub" style="margin:-4px 0 16px">Crie, renomeie, troque a cor ou exclua qualquer categoria. Em cada uma você pode ter subcategorias, que aparecem para escolher nos lançamentos. "${SEM}" é fixa: é para onde vão os lançamentos de uma categoria excluída.</p>
   <form class="add" id="fcat"><label>Tipo<select id="ct">${TIPOS.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Nova categoria<input id="cn" maxlength="30" placeholder="Ex.: Pet, Presentes, Viagens"></label><button class="pri">Criar categoria</button></form>
   ${grupo('Despesa','Despesas')}${grupo('Receita','Receitas')}${grupo('Investimento','Investimentos')}`;
+  const existe=n=>[...catsDe('Despesa'),...catsDe('Receita'),...catsDe('Investimento')].some(c=>c.toLowerCase()===n.toLowerCase());
   $('#fcat').onsubmit=ev=>{ev.preventDefault();const t=$('#ct').value,n=$('#cn').value.trim().slice(0,30);if(!n){toast('Digite o nome da categoria.');$('#cn').focus();return}
-    if(catsDe(t).some(c=>c.toLowerCase()===n.toLowerCase())){toast('Essa categoria já existe.');return}addCat(t,n);save('config');vCat();toast(`Categoria "${n}" criada.`)};
+    if(existe(n)||n.toLowerCase()==='sobra do mês anterior'){toast('Já existe uma categoria com esse nome.');return}addCat(t,n);save('config');vCat();toast(`Categoria "${n}" criada.`)};
   for(const f of document.querySelectorAll('form.subadd'))f.onsubmit=ev=>{ev.preventDefault();const c=f.dataset.c,inp=f.querySelector('input'),s=addSub(c,inp.value);if(!s){inp.focus();return}save('config');vCat();
     const nf=[...document.querySelectorAll('form.subadd')].find(x=>x.dataset.c===c);if(nf)nf.querySelector('input').focus()};
+  const fe=document.querySelector('form.catedit');
+  if(fe){const ni=fe.querySelector('.cn2');ni.focus();ni.select();fe.onsubmit=ev=>{ev.preventDefault();const c=fe.dataset.c,t=fe.dataset.t,novo=ni.value.trim().slice(0,30),cor=fe.querySelector('.cc2').value;
+    if(!novo){toast('Digite o nome da categoria.');ni.focus();return}
+    if(novo!==c&&(existe(novo)||novo.toLowerCase()==='sobra do mês anterior')){toast('Já existe uma categoria com esse nome.');ni.focus();return}
+    const keys=new Set(['config']);if(novo!==c)renomearCat(t,c,novo,keys);S.cores=S.cores||{};S.cores[novo]=cor;
+    catEdit=null;save(...keys);render();toast(novo!==c?`"${c}" agora se chama "${novo}".`:'Categoria atualizada.')}}
+}
+/* Troca o nome em tudo que usa a categoria: lançamentos, compras das faturas, orçamento, subcategorias, cor e regras aprendidas. */
+function renomearCat(t,c,novo,keys){
+  const cart=c===catCartao(),L=listaEditavel();L[t]=(L[t]||[]).map(x=>x===c?novo:x);
+  for(const[ym,arr]of Object.entries(S.meses))if(Array.isArray(arr)&&arr.some(i=>i.cat===c)){for(const i of arr)if(i.cat===c)i.cat=novo;keys.add(mk(ym))}
+  for(const f of Object.values(S.faturas))if((f.itens||[]).some(i=>i.cat===c)){for(const i of f.itens)if(i.cat===c)i.cat=novo;keys.add('f-'+f.id)}
+  if(S.orc&&c in S.orc){S.orc[novo]=S.orc[c];delete S.orc[c]}
+  if(S.subs&&S.subs[c]){S.subs[novo]=S.subs[c];delete S.subs[c]}
+  S.cores=S.cores||{};if(!S.cores[novo])S.cores[novo]=corCat(c);delete S.cores[c];
+  for(const k in S.regras||{})if(S.regras[k]===c)S.regras[k]=novo;
+  S.renomes=S.renomes||{};for(const k in S.renomes)if(S.renomes[k]===c)S.renomes[k]=novo;S.renomes[c]=novo;delete S.renomes[novo];
+  if(cart)S.catCartao=novo;
 }
 function vOrc(){
   const rows=catsDe('Despesa').filter(c=>c!==SEM||gasto(cur,c)>0).map(c=>[c,S.orc[c]||0,gasto(cur,c)]);rows.push(['Investimentos',S.orc._inv||0,tot(cur).Investimento,'_inv']);
@@ -520,7 +552,7 @@ const KW=[[/netflix|spotify|disney|hbo|\bmax\b|prime ?video|amazon ?prime|youtub
  [/aluguel|condom|enel|light|sabesp|cemig|copel|comg[aá]s|\bvivo\b|\bclaro\b|\btim\b|internet|energia/i,'Moradia'],
  [/amazon|mercado ?livre|mercadolivre|shopee|magalu|magazine|americanas|shein|aliexpress|renner|riachuelo|c&a|zara|centauro|netshoes|kabum|leroy|ikea|decathlon/i,'Compras'],
  ];
-const catDe=d=>{const r0=S.regras&&S.regras[estab(d)];if(r0)return r0;for(const[r,c]of KW)if(r.test(d))return c;return SEM};
+const catDe=d=>{const r0=S.regras&&S.regras[estab(d)];if(r0)return catDoTipo('Despesa',r0);for(const[r,c]of KW)if(r.test(d))return catDoTipo('Despesa',c);return SEM};
 const brl=s=>parseFloat(String(s).replace(/[^\d,]/g,'').replace(',','.'));
 const DTN='\\d{1,2}[\\/.]\\d{1,2}(?:[\\/.]\\d{2,4})?|\\d{1,2}\\s*(?:de\\s+)?(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\\.?';
 const D0=new RegExp('^('+DTN+')\\s+','i'),DN=new RegExp('^\\s+('+DTN+')\\s+','i');
@@ -591,7 +623,7 @@ const PROMPT=()=>`Leia o texto extraído de uma fatura de cartão de crédito br
 Responda somente com JSON neste formato:
 {"cartao":"banco ou nome do cartão","vencimento":"AAAA-MM-DD ou null","total":1234.56,"itens":[{"data":"DD/MM","descricao":"texto","parcela":"02/10 ou null","valor":123.45,"categoria":"uma das categorias da lista abaixo"}]}
 Regras: inclua compras, parcelas, IOF, tarifas, anuidade, juros e encargos com valor positivo, e estornos ou créditos com valor negativo. Não inclua o pagamento da fatura anterior, saldos, limites, resumos, totais nem parcelas futuras de outras faturas. Não repita itens. "total" é o valor a pagar desta fatura. Números com ponto decimal.
-Categorias possíveis: ${catsDe('Despesa').filter(c=>c!=='Cartão de crédito').join(', ')}. Se nenhuma servir, use "Sem categoria".
+Categorias possíveis: ${catsDe('Despesa').filter(c=>c!==catCartao()).join(', ')}. Se nenhuma servir, use "Sem categoria".
 Texto da fatura:
 `;
 const errClaude=e=>({not_granted:'Você não autorizou o uso do Claude nesta página.',sampling_disabled:'O Claude não está disponível para esta conta.',rate_limited:'Limite de uso atingido. Tente mais tarde.',invalid_json:'A resposta veio incompleta. Tente de novo.',prompt_too_large:'A fatura é grande demais para ler de uma vez.'}[e&&e.code]||'Não foi possível ler agora. Tente de novo.');
@@ -615,7 +647,7 @@ function syncFat(fid,modo,keys){
   const ym=f.mes,tot=Math.round((f.itens||[]).filter(i=>i.inc).reduce((a,i)=>a+(Number(i.v)||0),0)*100)/100;
   if(!f.venc&&f.txt)f.venc=metaFat(f.txt).venc;
   const d=f.venc&&String(f.venc).slice(0,7)===ym&&/^\d{4}-\d\d-\d\d$/.test(f.venc)?f.venc:ym+'-01';
-  if(tot)S.meses[ym]=[...itens(ym),{id:uid(),d,desc:f.nome,cat:'Cartão de crédito',tipo:'Despesa',v:tot,pg:'Crédito',fat:fid}];
+  if(tot)S.meses[ym]=[...itens(ym),{id:uid(),d,desc:f.nome,cat:catCartao(),tipo:'Despesa',v:tot,pg:'Crédito',fat:fid}];
   keys.add(mk(ym));f.lanc={ym,modo:'total'};return tot?1:0;
 }
 /* Parcelas futuras: para cada cartão, a fatura mais recente diz quais compras ainda têm parcelas a vencer.
@@ -629,7 +661,7 @@ function syncParcelas(keys){
     for(const i of f.itens||[]){
       if(!i.inc||!(Number(i.v)>0)||!i.parc)continue;const[n,N]=String(i.parc).split('/').map(Number);if(!(n>=1&&N>n&&N<=48))continue;
       for(let k=1;k<=N-n;k++){const ym=shift(f.mes,k);if(tem.has(f.nome+'|'+ym))continue;const dim=new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
-        (novos[ym]=novos[ym]||[]).push({id:'p-'+f.id+'-'+i.id+'-'+k,d:ym+'-'+pad(Math.min(dia,dim)),desc:`${i.desc} · parcela ${pad(n+k)}/${pad(N)}`,cat:'Cartão de crédito',tipo:'Despesa',v:Number(i.v),pg:'Crédito',fat:f.id,prev:true,cartao:f.nome})}
+        (novos[ym]=novos[ym]||[]).push({id:'p-'+f.id+'-'+i.id+'-'+k,d:ym+'-'+pad(Math.min(dia,dim)),desc:`${i.desc} · parcela ${pad(n+k)}/${pad(N)}`,cat:catCartao(),tipo:'Despesa',v:Number(i.v),pg:'Crédito',fat:f.id,prev:true,cartao:f.nome})}
     }
   }
   for(const ym of new Set([...Object.keys(S.meses),...Object.keys(novos)])){
@@ -829,7 +861,7 @@ document.addEventListener('click',ev=>{
     toast('Lançamento excluído.',()=>{const l=[...itens(ym)];l.splice(ix,0,it);S.meses[ym]=l;save(mk(ym));render()})}
   if(a==='guardar'||a==='retirar'){const m=S.metas.find(x=>x.id===id),v=num(document.getElementById('g-'+id).value);if(!m||!(v>0)){toast('Informe um valor.');return}
     const d=a==='guardar'?v:-Math.min(v,Number(m.guardado)||0);m.guardado=Math.round(((Number(m.guardado)||0)+d)*100)/100;const keys=['config'];
-    if(a==='guardar'&&$('#mlanc')?.checked){const ym=hoje.slice(0,7);S.meses[ym]=[...itens(ym),{id:uid(),d:hoje,desc:'Meta: '+m.nome,cat:/reserva/i.test(m.nome)?'Reserva de emergência':'Investimentos',tipo:'Investimento',v,pg:'Pix'}];keys.push(mk(ym))}
+    if(a==='guardar'&&$('#mlanc')?.checked){const ym=hoje.slice(0,7);S.meses[ym]=[...itens(ym),{id:uid(),d:hoje,desc:'Meta: '+m.nome,cat:catDoTipo('Investimento',/reserva/i.test(m.nome)?'Reserva de emergência':'Investimentos'),tipo:'Investimento',v,pg:'Pix'}];keys.push(mk(ym))}
     save(...keys);render();toast(a==='guardar'?`${R(v)} guardado em "${m.nome}".`:`${R(-d)} retirado de "${m.nome}".`)}
   if(a==='delmeta'){const ix=S.metas.findIndex(x=>x.id===id);if(ix<0)return;const m=S.metas[ix];S.metas.splice(ix,1);save('config');render();toast('Meta excluída.',()=>{S.metas.splice(ix,0,m);save('config');render()})}
   if(a==='amodo'){telaAuth(b.dataset.m);return}
@@ -837,12 +869,15 @@ document.addEventListener('click',ev=>{
   if(a==='sair'){sb&&sb.auth.signOut();return}
   if(a==='importlocal'){const l=lsLoad();if(temDados(l)){fromLocal(l);ofertaLocal=false;try{localStorage.removeItem('minhas-financas-v1')}catch(e){}const ks=['config',...Object.keys(S.meses).map(mk),...Object.keys(S.faturas).map(id=>'f-'+id)];syncing=true;try{save(...ks)}finally{syncing=false}const kp=new Set();syncParcelas(kp);syncSobras(kp);if(kp.size)save(...kp);render();toast('Dados levados para a sua conta.')}return}
   if(a==='ignorarlocal'){ofertaLocal=false;try{localStorage.setItem('wc-migrado-'+userId,'1')}catch(e){}render();return}
-  if(a==='catdel'){catDel=b.dataset.c;vCat();return}
+  if(a==='catedit'){catEdit=b.dataset.c;catDel=null;vCat();return}
+  if(a==='cateditno'){catEdit=null;vCat();return}
+  if(a==='catdel'){catDel=b.dataset.c;catEdit=null;vCat();return}
   if(a==='catdelno'){catDel=null;vCat();return}
-  if(a==='catdelok'){const c=b.dataset.c,t=b.dataset.t,fx=CATS[t]||CATS.Despesa,dest=t==='Despesa'?SEM:fx[fx.length-1],keys=new Set(['config']);
-    for(const[ym,arr]of Object.entries(S.meses))if(Array.isArray(arr)&&arr.some(i=>i.cat===c)){for(const i of arr)if(i.cat===c){i.cat=dest;delete i.sub}keys.add(mk(ym))}
+  if(a==='catdelok'){const c=b.dataset.c,t=b.dataset.t,keys=new Set(['config']),cart=c===catCartao(),L=listaEditavel();
+    for(const[ym,arr]of Object.entries(S.meses))if(Array.isArray(arr)&&arr.some(i=>i.cat===c)){for(const i of arr)if(i.cat===c){i.cat=SEM;delete i.sub}keys.add(mk(ym))}
     for(const f of Object.values(S.faturas))if((f.itens||[]).some(i=>i.cat===c)){for(const i of f.itens)if(i.cat===c)i.cat=SEM;keys.add('f-'+f.id)}
-    if(S.cats&&Array.isArray(S.cats[t]))S.cats[t]=S.cats[t].filter(x=>x!==c);if(S.subs)delete S.subs[c];if(S.orc)delete S.orc[c];for(const k in S.regras||{})if(S.regras[k]===c)delete S.regras[k];
+    L[t]=(L[t]||[]).filter(x=>x!==c);if(S.subs)delete S.subs[c];if(S.orc)delete S.orc[c];if(S.cores)delete S.cores[c];for(const k in S.regras||{})if(S.regras[k]===c)delete S.regras[k];
+    S.renomes=S.renomes||{};for(const k in S.renomes)if(S.renomes[k]===c)S.renomes[k]=SEM;S.renomes[c]=SEM;if(cart)S.catCartao=SEM;
     catDel=null;save(...keys);render();toast(`Categoria "${c}" excluída.`);return}
   if(a==='subdel'){const c=b.dataset.c,s=b.dataset.s,ix=subsDe(c).indexOf(s);if(ix<0)return;S.subs[c]=subsDe(c).filter(x=>x!==s);save('config');vCat();
     toast(`Subcategoria "${s}" removida. Lançamentos antigos mantêm o nome.`,()=>{const l=[...subsDe(c)];l.splice(ix,0,s);S.subs[c]=l;save('config');vCat()});return}
