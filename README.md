@@ -33,7 +33,7 @@ Aplicativo de finanças pessoais que roda no navegador, num único arquivo (`ind
 
 ## Contas e onde ficam os dados
 
-Cada pessoa cria a própria conta com nome de usuário, e-mail e senha, e pode entrar tanto pelo e-mail quanto pelo nome de usuário. Os dados ficam num banco de dados no [Supabase](https://supabase.com): Ao lado da tela de entrar abre uma caixa com as contas usadas recentemente naquele navegador (foto, nome e usuário; até 4). Basta clicar numa delas e digitar a senha. A senha e o e-mail nunca ficam salvos, e o × tira a conta da lista.
+Cada pessoa cria a própria conta com nome de usuário, e-mail e senha, e pode entrar tanto pelo e-mail quanto pelo nome de usuário. Os dados ficam num banco de dados no [Supabase](https://supabase.com): Ao lado da tela de entrar aparece um cartão com a última conta usada naquele navegador (foto, nome e usuário; guarda até 4 contas, trocadas pelas setas). Basta clicar no cartão e digitar a senha. A senha e o e-mail nunca ficam salvos, e o × tira a conta da lista.
 
 - cada conta só enxerga e altera os próprios lançamentos, faturas, metas e orçamento. Isso é garantido pelas regras do próprio banco (Row Level Security), não só pelo app;
 - os dados acompanham a conta, então a pessoa entra de qualquer computador ou celular e encontra tudo;

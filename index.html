@@ -201,27 +201,27 @@ tr.click{cursor:pointer}
 .authc form{display:grid;gap:12px}
 .authc .pri{width:100%;min-height:48px}
 .authc .links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
-.authw{display:flex;align-items:flex-start;justify-content:center;gap:20px;width:min(860px,100%)}
-.authw>.authc:first-child{flex:0 1 440px}
-.recbox{flex:0 1 380px;align-self:stretch;align-content:start}
-.recbox h2{font-size:24px}
-.recbox p{margin-top:-8px}
-@media (max-width:820px){.authw{flex-direction:column;align-items:center}.authw>.authc{width:min(440px,100%);flex:none}.recbox{order:-1;align-self:center}}
-.recg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.recc{position:relative}
-.recb{width:100%;display:grid;justify-items:center;gap:10px;padding:14px 12px 12px;border-radius:20px;border:2px solid transparent;background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.06));color:inherit;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,transform .15s}
-.recb:hover{border-color:light-dark(rgba(20,22,40,.18),rgba(255,255,255,.25))}
-.recb:active{transform:scale(.98)}
-.recc.on .recb{border-color:var(--ink,#14162a)}
-.recb .fotor{width:72px;height:72px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));color:#fff;font:600 26px/1 Onest,system-ui,sans-serif}
-.recb .fotor img{width:100%;height:100%;object-fit:cover}
-.recb hr{width:100%;margin:0;border:0;border-top:1.5px solid light-dark(rgba(20,22,40,.14),rgba(255,255,255,.16))}
-.recb dl{margin:0;width:100%;display:grid;gap:2px;font-size:13px;line-height:1.35}
-.recb dl div{display:flex;flex-wrap:wrap;column-gap:4px;min-width:0}
+.authw{display:flex;align-items:stretch;justify-content:center;gap:18px;width:min(760px,100%)}
+.authw>.authc:first-child{flex:1 1 440px;max-width:440px}
+.recbox{flex:0 0 260px;display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative}
+.recb{flex:1;width:100%;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:30px 24px 22px;border:0;background:transparent;color:inherit;cursor:pointer;text-align:left;font:inherit;border-radius:inherit;transition:background .15s}
+.recb:hover{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05))}
+.recb:focus-visible{outline:2px solid var(--acc);outline-offset:-6px}
+.recbox.on .recb{box-shadow:inset 0 0 0 2px var(--acc)}
+.fotor{align-self:center;width:136px;height:172px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,var(--acc),light-dark(#a9bcfb,#7389e6));color:#fff;font:600 44px/1 Onest,system-ui,sans-serif;box-shadow:0 8px 24px -12px rgba(20,22,40,.45)}
+.fotor img{width:100%;height:100%;object-fit:cover}
+.recb hr{width:100%;margin:0;border:0;border-top:2px solid light-dark(rgba(20,22,40,.85),rgba(255,255,255,.7))}
+.recb dl{margin:0;display:grid;gap:6px;font-size:15px;line-height:1.35}
+.recb dl div{display:flex;flex-wrap:wrap;column-gap:5px;min-width:0}
 .recb dt{font-weight:700}
 .recb dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--mut)}
-.recx{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:transparent;color:var(--mut);cursor:pointer;font-size:17px;line-height:1}
+.recb .dica{margin-top:auto;font-size:12.5px;color:var(--mut)}
+.recx{position:absolute;top:10px;right:10px;z-index:1;width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:transparent;color:var(--mut);cursor:pointer;font-size:18px;line-height:1}
 .recx:hover{background:light-dark(rgba(20,22,40,.08),rgba(255,255,255,.12));color:inherit}
+.recnav{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px 16px}
+.recnav button{width:30px;height:30px;border-radius:50%;border:0;padding:0;background:light-dark(rgba(20,22,40,.06),rgba(255,255,255,.1));color:inherit;cursor:pointer;font-size:16px}
+.recnav span{font-size:12.5px;color:var(--mut);min-width:34px;text-align:center}
+@media (max-width:760px){.authw{flex-direction:column;align-items:center}.authw>.authc:first-child{flex:none;width:min(440px,100%)}.recbox{order:-1;flex:none;width:min(440px,100%)}.recb{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:16px;padding:18px 48px 18px 20px}.fotor{width:76px;height:96px;font-size:26px;border-radius:14px}.recb hr{width:2px;height:100%;border:0;background:light-dark(rgba(20,22,40,.85),rgba(255,255,255,.7))}.recb .dica{display:none}.recnav{padding-top:0}}
 .linkb{background:none;border:0;padding:0;min-height:32px;color:var(--acc);font-weight:600;cursor:pointer}
 .linkb:hover{background:none;text-decoration:underline}
 .amsg{font-size:14px;padding:10px 14px;border-radius:14px;background:var(--peach);color:var(--peachk)}
@@ -370,8 +370,19 @@ function recentes(){try{const l=JSON.parse(localStorage.getItem(RECK)||'[]');ret
 function lembrarConta(pf){if(!pf||!USR.test(pf.usuario||''))return;const c={usuario:pf.usuario,nome:String(pf.nome||'').slice(0,40),avatar:fotoOk(pf.avatar)?pf.avatar:null};
   const l=recentes(),i=l.findIndex(x=>x.usuario===c.usuario);if(i===0&&l[0].nome===c.nome&&l[0].avatar===c.avatar)return;if(i>=0)l.splice(i,1);l.unshift(c);try{localStorage.setItem(RECK,JSON.stringify(l.slice(0,4)))}catch(e){}}
 function esquecerConta(u){try{localStorage.setItem(RECK,JSON.stringify(recentes().filter(x=>x.usuario!==u)))}catch(e){}}
-function recentesHTML(){const l=recentes();if(!l.length)return'';
-  return`<h2 id="recT">Contas recentes</h2><p>Clique numa conta e digite só a senha.</p><div class="recg">${l.map(c=>`<div class="recc" data-u="${esc(c.usuario)}"><button type="button" class="recb" aria-label="Entrar como ${esc(c.nome||c.usuario)}"><span class="fotor">${c.avatar?`<img src="${c.avatar}" alt="">`:esc(iniciais(c.nome||c.usuario))}</span><hr><dl><div><dt>Nome:</dt><dd>${esc(c.nome||'—')}</dd></div><div><dt>Usuário:</dt><dd>@${esc(c.usuario)}</dd></div></dl></button><button type="button" class="recx" title="Remover da lista" aria-label="Remover ${esc(c.usuario)} da lista">×</button></div>`).join('')}</div>`}
+let recI=0;
+const HDK='wc-foto-grande';
+function fotoGrande(u){try{const m=JSON.parse(localStorage.getItem(HDK)||'{}');return typeof m[u]==='string'&&fotoOk(m[u])?m[u]:null}catch(e){return null}}
+function guardaFotoGrande(u,d){try{const m=JSON.parse(localStorage.getItem(HDK)||'{}');if(d)m[u]=d;else delete m[u];localStorage.setItem(HDK,JSON.stringify(m))}catch(e){}}
+function recentesHTML(){const l=recentes();if(!l.length)return'';if(recI>=l.length)recI=0;const c=l[recI],g=c.avatar?(fotoGrande(c.usuario)||c.avatar):null;
+  return`<button type="button" class="recx" title="Remover esta conta da lista" aria-label="Remover ${esc(c.usuario)} da lista">×</button>
+  <button type="button" class="recb" data-u="${esc(c.usuario)}" aria-label="Entrar como ${esc(c.nome||c.usuario)}"><span class="fotor">${g?`<img src="${g}" alt="">`:esc(iniciais(c.nome||c.usuario))}</span><hr><dl><div><dt>Nome:</dt><dd>${esc(c.nome||'—')}</dd></div><div><dt>Usuário:</dt><dd>@${esc(c.usuario)}</dd></div></dl><span class="dica">Clique aqui e digite só a senha.</span></button>
+  ${l.length>1?`<div class="recnav"><button type="button" data-d="-1" aria-label="Conta anterior">‹</button><span>${recI+1} de ${l.length}</span><button type="button" data-d="1" aria-label="Próxima conta">›</button></div>`:''}`}
+function pintaRecentes(){const rb=$('#recBox');if(!rb)return;const rh=authModo==='entrar'?recentesHTML():'';rb.innerHTML=rh;rb.hidden=!rh;rb.classList.remove('on');if(!rh)return;
+  const u=rb.querySelector('.recb').dataset.u;
+  rb.querySelector('.recb').onclick=()=>{rb.classList.add('on');const e=$('#ae');if(e)e.value=u;const p=$('#ap');if(p){p.value='';p.focus()}};
+  rb.querySelector('.recx').onclick=()=>{esquecerConta(u);guardaFotoGrande(u,null);pintaRecentes()};
+  rb.querySelectorAll('.recnav [data-d]').forEach(b=>b.onclick=()=>{const n=recentes().length;recI=(recI+ +b.dataset.d+n)%n;pintaRecentes();const x=rb.querySelector(`.recnav [data-d="${b.dataset.d}"]`);if(x)x.focus()})}
 function telaAuth(modo,msg){
   authModo=modo||authModo;authMsg=msg===undefined?null:msg;const box=$('#auth');box.hidden=false;
   const M=authMsg?`<div class="amsg${authMsg.ok?' ok':''}">${esc(authMsg.t)}</div>`:'';
@@ -383,10 +394,7 @@ function telaAuth(modo,msg){
   if(authModo==='nova')f=`<form id="af"><label>Senha nova<input id="ap" type="password" autocomplete="new-password" required minlength="6"></label><button class="pri">Salvar senha</button></form>`;
   if(authModo==='erro')f=`<button class="pri" data-act="recarregar">Tentar de novo</button>`;
   $('#authBody').innerHTML=`<h2 id="authT">${T[0]}</h2>${T[1]?`<p>${T[1]}</p>`:''}${M}${f}`;
-  const rb=$('#recBox'),rh=authModo==='entrar'?recentesHTML():'';rb.innerHTML=rh;rb.hidden=!rh;
-  rb.querySelectorAll('.recc').forEach(el=>{const u=el.dataset.u;
-    el.querySelector('.recb').onclick=()=>{rb.querySelectorAll('.recc').forEach(x=>x.classList.toggle('on',x===el));const e=$('#ae');if(e)e.value=u;const p=$('#ap');if(p){p.value='';p.focus()}};
-    el.querySelector('.recx').onclick=()=>{esquecerConta(u);telaAuth('entrar',authMsg)}});
+  recI=0;pintaRecentes();
   const af=$('#af');if(!af)return;const first=af.querySelector('input');if(first)first.focus();
   af.onsubmit=async ev=>{ev.preventDefault();const bt=af.querySelector('button.pri'),txt=bt.textContent;bt.disabled=true;bt.textContent='Aguarde…';
     const em=$('#ae')?$('#ae').value.trim():'',pw=$('#ap')?$('#ap').value:'';
@@ -547,6 +555,7 @@ function foto40(file){return new Promise((ok,no)=>{if(!/^image\//.test(file.type
   im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
 /* Editor da foto, no estilo do Discord: a imagem aparece atrás de um círculo; a pessoa arrasta para posicionar
    e usa o zoom para escolher o enquadramento. O que está dentro do círculo é salvo em 40×40 px. */
+let fotoEditadaGrande=null;
 function editorFoto(file){return new Promise((ok,no)=>{
   if(!/^image\//.test(file.type)){no(new Error('tipo'));return}
   const url=URL.createObjectURL(file),im=new Image();
@@ -575,7 +584,7 @@ function editorFoto(file){return new Promise((ok,no)=>{
     st.addEventListener('keydown',e=>{const d={ArrowLeft:[6,0],ArrowRight:[-6,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(d){e.preventDefault();x+=d[0];y+=d[1];pinta()}if(e.key==='+'||e.key==='=')zoom(z+.1);if(e.key==='-')zoom(z-.1)});
     rg.addEventListener('input',()=>zoom(+rg.value));
     const fecha=v=>{document.removeEventListener('keydown',tecla);m.remove();URL.revokeObjectURL(url);ok(v)};
-    const aplica=()=>{const c=document.createElement('canvas');c.width=c.height=40;desenha(c.getContext('2d'),40);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.9);fecha(d)};
+    const aplica=()=>{const g=document.createElement('canvas');g.width=g.height=240;desenha(g.getContext('2d'),240);fotoEditadaGrande=g.toDataURL('image/jpeg',.86);const c=document.createElement('canvas');c.width=c.height=40;desenha(c.getContext('2d'),40);let d=c.toDataURL('image/png');if(d.length>18000)d=c.toDataURL('image/jpeg',.9);fecha(d)};
     const tecla=e=>{if(e.key==='Escape')fecha(null);if(e.key==='Enter'&&e.target!==rg)aplica()};document.addEventListener('keydown',tecla);
     m.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)b.dataset.c==='ok'?aplica():fecha(null);else if(e.target===m)fecha(null)});
     pinta();st.focus();
@@ -608,7 +617,7 @@ function vPerfil(){
   <div><button class="pri">Salvar perfil</button></div></form>
   <h2 style="margin-top:30px">Alterar senha</h2>
   <form class="pform" id="fsenha"><input type="text" autocomplete="username" value="${esc(pf.email)}" hidden><label>Senha atual<input id="sat" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo de 6 caracteres)<input id="snv" type="password" autocomplete="new-password" minlength="6" required></label><label>Repita a nova senha<input id="snv2" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri">Alterar senha</button></div></form>`;
-  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
+  $('#pfoto').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const d=await editorFoto(f);if(!d)return;const{error}=await sb.from('perfis').update({avatar:d,atualizado:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;perfil.avatar=d;if(fotoEditadaGrande)guardaFotoGrande(perfil.usuario,fotoEditadaGrande);render();toast('Foto atualizada.')}catch(e){toast(e&&/tipo|img/.test(e.message)?'Escolha uma imagem PNG, JPG ou WEBP.':errAuth(e))}};
   $('#fperfil').onsubmit=async ev=>{ev.preventDefault();const nm=$('#pnm').value.trim().slice(0,40);
     const{error}=await sb.from('perfis').update({nome:nm||null,atualizado:new Date().toISOString()}).eq('user_id',userId);
     if(error){toast(errAuth(error));return}
@@ -1015,7 +1024,7 @@ document.addEventListener('click',ev=>{
   if(a==='ignorarlocal'){ofertaLocal=false;try{localStorage.setItem('wc-migrado-'+userId,'1')}catch(e){}render();return}
   if(a==='cfg'){cfgSub='perfil';if(location.hash==='#perfil')render();else location.hash='perfil';return}
   if(a==='cfgsub'){cfgSub=b.dataset.k;catEdit=null;catDel=null;if(location.hash==='#'+cfgSub)vConfig();else location.hash=cfgSub;return}
-  if(a==='semfoto'){sb.from('perfis').update({avatar:null}).eq('user_id',userId).then(({error})=>{if(error){toast(errAuth(error));return}perfil.avatar=null;render();toast('Foto removida.')});return}
+  if(a==='semfoto'){sb.from('perfis').update({avatar:null}).eq('user_id',userId).then(({error})=>{if(error){toast(errAuth(error));return}perfil.avatar=null;guardaFotoGrande(perfil.usuario,null);render();toast('Foto removida.')});return}
   if(a==='catedit'){catEdit=b.dataset.c;catDel=null;vCat();return}
   if(a==='cateditno'){catEdit=null;vCat();return}
   if(a==='catdel'){catDel=b.dataset.c;catEdit=null;vCat();return}
