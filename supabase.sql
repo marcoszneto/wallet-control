@@ -91,14 +91,16 @@ create trigger ao_criar_conta after insert on auth.users
 -- Cadastro: confere se o nome de usuário está livre.
 create or replace function public.usuario_disponivel(nome text)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select not exists (select 1 from public.perfis where usuario = lower(nome));
+  -- $1 = nome digitado (a tabela também tem uma coluna "nome", por isso não usar o nome do parâmetro)
+  select not exists (select 1 from public.perfis p where p.usuario = lower(trim(ltrim($1, '@'))));
 $$;
 
 -- Login por nome de usuário: devolve o e-mail da conta para o app entrar com a senha.
 create or replace function public.email_por_usuario(nome text)
 returns text language sql stable security definer set search_path = '' as $$
+  -- $1 = nome digitado (a tabela também tem uma coluna "nome", por isso não usar o nome do parâmetro)
   select u.email from auth.users u join public.perfis p on p.user_id = u.id
-  where p.usuario = lower(nome);
+  where p.usuario = lower(trim(ltrim($1, '@')));
 $$;
 
 revoke all on function public.usuario_disponivel(text) from public;
